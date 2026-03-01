@@ -6,26 +6,53 @@ android/build/
 android/*/build/
 android/*/*/build/
 android/*/*/*/build/
+
+# Compiled class files
 *.class
 *.dex
 
-# Local config (contains SDK path)
-android/local.properties
-android/*.iml
+# Generated source files (Hilt, KSP, KAPT)
+android/app/build/
+android/*/build/
+android/core/*/build/
+android/feature/*/build/
+android/widget/build/
 
-# Android Studio
+# ===========================
+# Android Local Config
+# ===========================
+# SDK path (다른 개발자 환경에 따라 달라짐)
+android/local.properties
+
+# IntelliJ module files
+android/*.iml
+android/**/*.iml
+
+# ===========================
+# Android Studio (.idea)
+# ===========================
 android/.idea/workspace.xml
 android/.idea/tasks.xml
 android/.idea/navEditor.xml
 android/.idea/assetWizardSettings.xml
-android/.idea/dictionaries
+android/.idea/dictionaries/
 android/.idea/dynamic.xml
 android/.idea/uiDesigner.xml
 android/.idea/deploymentTargetDropDown.xml
+android/.idea/deploymentTargetSelector.xml
+android/.idea/caches/
+android/.idea/libraries/
+android/.idea/androidTestResultsUserPreferences.xml
+android/.idea/misc.xml
+android/.idea/modules.xml
 
-# Keystore
+# ===========================
+# Android Keystore (보안)
+# ===========================
 android/*.jks
 android/*.keystore
+android/**/*.jks
+android/**/*.keystore
 
 # ===========================
 # Backend (Spring Boot / Gradle)
@@ -33,18 +60,64 @@ android/*.keystore
 backend/.gradle/
 backend/build/
 backend/out/
+backend/bin/
 backend/HELP.md
 
-# ===========================
-# OS / IDE
-# ===========================
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
+# Gradle wrapper jar (선택적 - 팀마다 다름)
+# backend/gradle/wrapper/gradle-wrapper.jar
 
 # ===========================
-# Sensitive Files
+# IntelliJ IDEA (Backend)
 # ===========================
+backend/.idea/workspace.xml
+backend/.idea/tasks.xml
+backend/.idea/caches/
+backend/.idea/libraries/
+backend/.idea/misc.xml
+backend/.idea/modules.xml
+backend/*.iml
+
+# ===========================
+# OS 생성 파일
+# ===========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ===========================
+# 에디터 임시 파일
+# ===========================
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+\#*\#
+
+# ===========================
+# 로그 파일
+# ===========================
+*.log
+logs/
+
+# ===========================
+# 민감 정보 (보안)
+# ===========================
+# Firebase 설정 (실제 값이 포함되어 있으므로 제외)
 android/app/google-services.json
-*.env
+
+# 환경 변수
+.env
+.env.local
+.env.*.local
+
+# ===========================
+# bkit / Claude 작업 파일
+# ===========================
+# 필요 시 docs/ 폴더 일부 제외:
+# docs/04-report/

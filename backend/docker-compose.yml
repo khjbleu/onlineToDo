@@ -1,0 +1,21 @@
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: onlinetodo-mariadb
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+      MARIADB_DATABASE: onlinetodo
+      MARIADB_USER: todouser
+      MARIADB_PASSWORD: todopassword
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+
+volumes:
+  mariadb-data:
