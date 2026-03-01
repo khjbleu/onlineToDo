@@ -1,0 +1,179 @@
+{
+  "timestamp": "2026-02-28T09:21:55.177Z",
+  "reason": "compaction",
+  "status": {
+    "version": "2.0",
+    "lastUpdated": "2026-02-28T01:57:56.968Z",
+    "activeFeatures": [
+      "widget",
+      "viewmodel",
+      "repository",
+      "screen",
+      "notification"
+    ],
+    "primaryFeature": "widget",
+    "features": {
+      "widget": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-27T17:18:17.225Z",
+          "lastUpdated": "2026-02-28T01:48:49.013Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\widget\\src\\main\\java\\com\\onlinetodo\\widget\\TodoWidgetUpdater.kt"
+      },
+      "viewmodel": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-28T01:53:02.560Z",
+          "lastUpdated": "2026-02-28T01:56:07.271Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\feature\\home\\src\\main\\java\\com\\onlinetodo\\feature\\home\\viewmodel\\HomeViewModel.kt"
+      },
+      "repository": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-28T01:55:55.966Z",
+          "lastUpdated": "2026-02-28T01:55:55.966Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\core\\data\\src\\main\\java\\com\\onlinetodo\\core\\data\\repository\\TodoRepository.kt"
+      },
+      "screen": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-28T01:56:14.100Z",
+          "lastUpdated": "2026-02-28T01:56:29.749Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\feature\\settings\\src\\main\\java\\com\\onlinetodo\\feature\\settings\\screen\\SettingsScreen.kt"
+      },
+      "notification": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-28T01:57:56.968Z",
+          "lastUpdated": "2026-02-28T01:57:56.968Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\app\\src\\main\\java\\com\\onlinetodo\\notification\\NotificationScheduler.kt"
+      }
+    },
+    "pipeline": {
+      "currentPhase": 1,
+      "level": "Dynamic",
+      "phaseHistory": []
+    },
+    "session": {
+      "startedAt": "2026-02-27T15:16:41.083Z",
+      "onboardingCompleted": false,
+      "lastActivity": "2026-02-28T01:57:56.968Z"
+    },
+    "history": [
+      {
+        "timestamp": "2026-02-27T17:18:17.225Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-27T17:20:24.400Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:48:09.696Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:48:23.588Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:48:49.013Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:53:02.560Z",
+        "feature": "viewmodel",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:55:55.970Z",
+        "feature": "repository",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:02.497Z",
+        "feature": "viewmodel",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:07.271Z",
+        "feature": "viewmodel",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:14.100Z",
+        "feature": "screen",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:20.250Z",
+        "feature": "screen",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:26.177Z",
+        "feature": "screen",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:56:29.749Z",
+        "feature": "screen",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-28T01:57:56.968Z",
+        "feature": "notification",
+        "phase": "do",
+        "action": "updated"
+      }
+    ]
+  }
+}

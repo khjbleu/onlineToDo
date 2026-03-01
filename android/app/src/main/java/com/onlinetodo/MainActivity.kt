@@ -12,8 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.messaging.FirebaseMessaging
 import com.onlinetodo.core.common.datastore.UserPreferencesDataStore
-import com.onlinetodo.core.network.api.AuthApi
-import com.onlinetodo.core.network.dto.UpdateFcmTokenRequest
+import com.onlinetodo.core.data.repository.AuthRepository
 import com.onlinetodo.sync.SyncManager
 import com.onlinetodo.ui.OnlineToDoNavHost
 import com.onlinetodo.ui.navigation.Screen
@@ -26,7 +25,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var syncManager: SyncManager
-    @Inject lateinit var authApi: AuthApi
+    @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var userPrefs: UserPreferencesDataStore
 
     // 딥링크로 열릴 todo ID (위젯 또는 알림 탭 시)
@@ -86,11 +85,8 @@ class MainActivity : ComponentActivity() {
     private fun refreshFcmToken() {
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             lifecycleScope.launch {
-                try {
-                    authApi.updateFcmToken(UpdateFcmTokenRequest(token))
-                } catch (e: Exception) {
-                    // 로그인 전이면 무시
-                }
+                // AuthRepository에 위임: retrofit2.Response 타입을 app 모듈에 노출하지 않음
+                authRepository.updateFcmToken(token)
             }
         }
     }

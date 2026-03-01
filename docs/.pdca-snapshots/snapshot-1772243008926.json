@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-02-28T01:43:28.923Z",
+  "reason": "compaction",
+  "status": {
+    "version": "2.0",
+    "lastUpdated": "2026-02-27T17:20:24.401Z",
+    "activeFeatures": [
+      "widget"
+    ],
+    "primaryFeature": "widget",
+    "features": {
+      "widget": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-27T17:18:17.225Z",
+          "lastUpdated": "2026-02-27T17:20:24.400Z"
+        },
+        "lastFile": "C:\\Users\\khj_b\\workspaces\\android\\onlineToDo\\android\\widget\\src\\main\\java\\com\\onlinetodo\\widget\\TodoWidget.kt"
+      }
+    },
+    "pipeline": {
+      "currentPhase": 1,
+      "level": "Dynamic",
+      "phaseHistory": []
+    },
+    "session": {
+      "startedAt": "2026-02-27T15:16:41.083Z",
+      "onboardingCompleted": false,
+      "lastActivity": "2026-02-27T17:20:24.401Z"
+    },
+    "history": [
+      {
+        "timestamp": "2026-02-27T17:18:17.225Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-27T17:20:24.400Z",
+        "feature": "widget",
+        "phase": "do",
+        "action": "updated"
+      }
+    ]
+  }
+}

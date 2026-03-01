@@ -1,0 +1,50 @@
+# ===========================
+# Android Build Artifacts
+# ===========================
+android/.gradle/
+android/build/
+android/*/build/
+android/*/*/build/
+android/*/*/*/build/
+*.class
+*.dex
+
+# Local config (contains SDK path)
+android/local.properties
+android/*.iml
+
+# Android Studio
+android/.idea/workspace.xml
+android/.idea/tasks.xml
+android/.idea/navEditor.xml
+android/.idea/assetWizardSettings.xml
+android/.idea/dictionaries
+android/.idea/dynamic.xml
+android/.idea/uiDesigner.xml
+android/.idea/deploymentTargetDropDown.xml
+
+# Keystore
+android/*.jks
+android/*.keystore
+
+# ===========================
+# Backend (Spring Boot / Gradle)
+# ===========================
+backend/.gradle/
+backend/build/
+backend/out/
+backend/HELP.md
+
+# ===========================
+# OS / IDE
+# ===========================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ===========================
+# Sensitive Files
+# ===========================
+android/app/google-services.json
+*.env

@@ -1,3 +1,0 @@
-com.onlinetodo.test
-style WhiteBackgroundDialogTheme
-style WhiteBackgroundTheme

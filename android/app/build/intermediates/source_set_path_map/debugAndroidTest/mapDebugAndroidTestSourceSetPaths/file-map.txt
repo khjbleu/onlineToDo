@@ -1,6 +1,0 @@
-com.onlinetodo.test.app-tracing-1.2.0-0 C:\Users\khj_b\.gradle\caches\8.12.1\transforms\ab35384dc927ae25629bcba20173bc8f\transformed\tracing-1.2.0\res
-com.onlinetodo.test.app-core-1.6.1-1 C:\Users\khj_b\.gradle\caches\8.12.1\transforms\b7f73a290fdd1b8338e03221fde6b0d8\transformed\core-1.6.1\res
-com.onlinetodo.test.app-androidTest-2 C:\Users\khj_b\workspaces\android\onlineToDo\android\app\build\generated\res\resValues\androidTest\debug
-com.onlinetodo.test.app-mergeDebugAndroidTestResources-3 C:\Users\khj_b\workspaces\android\onlineToDo\android\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
-com.onlinetodo.test.app-mergeDebugAndroidTestResources-4 C:\Users\khj_b\workspaces\android\onlineToDo\android\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
-com.onlinetodo.test.app-debugAndroidTest-5 C:\Users\khj_b\workspaces\android\onlineToDo\android\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources
