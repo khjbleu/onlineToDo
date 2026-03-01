@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "700277131661",
+    "project_id": "onlinetodo-18caa",
+    "storage_bucket": "onlinetodo-18caa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700277131661:android:228989d00ea8dcfed255c4",
+        "android_client_info": {
+          "package_name": "com.onlinetodo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCq6fA3tsTAdMln_5CWvEVvPalilwdQuRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
