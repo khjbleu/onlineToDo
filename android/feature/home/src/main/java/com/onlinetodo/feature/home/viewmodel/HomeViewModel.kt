@@ -67,10 +67,17 @@ class HomeViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            _uiExtra.value = _uiExtra.value.copy(isLoading = true)
-            todoRepository.syncFromServer()
+            _uiExtra.value = _uiExtra.value.copy(isLoading = true, error = null)
+            val syncResult = todoRepository.syncFromServer()
             todoRepository.syncCategories()
-            _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+            if (syncResult is NetworkResult.Error) {
+                _uiExtra.value = _uiExtra.value.copy(
+                    isLoading = false,
+                    error = "서버 연결 실패: ${syncResult.message}"
+                )
+            } else {
+                _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+            }
         }
     }
 

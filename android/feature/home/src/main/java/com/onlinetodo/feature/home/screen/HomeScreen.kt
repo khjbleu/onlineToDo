@@ -36,6 +36,15 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // 에러 발생 시 Snackbar 표시
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(message = it, duration = SnackbarDuration.Short)
+            viewModel.clearError()
+        }
+    }
 
     // 위젯 + 버튼으로 진입 시 할 일 추가 다이얼로그 자동 열기
     // 카운터가 변할 때마다 트리거 (Boolean과 달리 매번 증가하므로 항상 recomposition)
@@ -44,6 +53,7 @@ fun HomeScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("OnlineToDo") },

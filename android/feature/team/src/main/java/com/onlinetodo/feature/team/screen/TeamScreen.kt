@@ -37,8 +37,18 @@ fun TeamScreen(
     var showJoinDialog by remember { mutableStateOf(false) }
     var addTodoForTeam by remember { mutableStateOf<Team?>(null) }
     val clipboard = LocalClipboardManager.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // 에러 발생 시 Snackbar 표시
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(message = it, duration = SnackbarDuration.Short)
+            viewModel.clearError()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("팀 관리") },
