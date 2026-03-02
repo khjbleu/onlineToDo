@@ -17,6 +17,7 @@ data class TodoEntity(
     val assigneeName: String?,
     val status: String,          // TODO, IN_PROGRESS, DONE
     val priority: String,        // LOW, MEDIUM, HIGH, URGENT
+    val startDate: String?,      // ISO datetime string
     val deadline: String?,       // ISO datetime string
     val completedAt: String?,
     val commentCount: Int,

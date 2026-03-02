@@ -7,7 +7,6 @@ import com.onlinetodo.core.model.Todo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -16,6 +15,7 @@ data class CalendarUiState(
     val currentMonth: YearMonth = YearMonth.now(),
     val selectedDate: LocalDate? = LocalDate.now(),
     val todosPerDay: Map<LocalDate, Int> = emptyMap(),
+    val allMonthTodos: List<Todo> = emptyList(),
     val selectedDateTodos: List<Todo> = emptyList()
 )
 
@@ -39,14 +39,24 @@ class CalendarViewModel @Inject constructor(
         _selectedDate,
         monthTodos
     ) { month, selectedDate, todos ->
-        val todosPerDay = todos
-            .filter { it.deadline != null }
-            .groupBy { it.deadline!!.toLocalDate() }
-            .mapValues { (_, v) -> v.size }
+        // startDate~deadline 범위를 고려한 일별 카운트
+        val todosPerDay = mutableMapOf<LocalDate, Int>()
+        todos.forEach { todo ->
+            val startDate = todo.startDate?.toLocalDate() ?: todo.deadline?.toLocalDate() ?: return@forEach
+            val endDate = todo.deadline?.toLocalDate() ?: startDate
+            var date = startDate
+            while (!date.isAfter(endDate)) {
+                todosPerDay[date] = (todosPerDay[date] ?: 0) + 1
+                date = date.plusDays(1)
+            }
+        }
 
+        // 선택 날짜: startDate~deadline 범위에 포함되는 할 일
         val selectedDateTodos = if (selectedDate != null) {
             todos.filter { todo ->
-                todo.deadline?.toLocalDate() == selectedDate
+                val s = todo.startDate?.toLocalDate() ?: todo.deadline?.toLocalDate() ?: return@filter false
+                val e = todo.deadline?.toLocalDate() ?: s
+                !selectedDate.isBefore(s) && !selectedDate.isAfter(e)
             }
         } else emptyList()
 
@@ -54,6 +64,7 @@ class CalendarViewModel @Inject constructor(
             currentMonth = month,
             selectedDate = selectedDate,
             todosPerDay = todosPerDay,
+            allMonthTodos = todos,
             selectedDateTodos = selectedDateTodos
         )
     }.stateIn(

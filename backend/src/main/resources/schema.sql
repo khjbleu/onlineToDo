@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS todos (
     assignee_id BIGINT,
     status ENUM('TODO','IN_PROGRESS','DONE') NOT NULL DEFAULT 'TODO',
     priority ENUM('LOW','MEDIUM','HIGH','URGENT') NOT NULL DEFAULT 'MEDIUM',
+    start_date DATETIME,
     deadline DATETIME,
     completed_at TIMESTAMP NULL,
     sync_version BIGINT DEFAULT 0,
@@ -103,6 +104,7 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE INDEX idx_todos_user_id ON todos(user_id);
 CREATE INDEX idx_todos_team_id ON todos(team_id);
 CREATE INDEX idx_todos_category_id ON todos(category_id);
+CREATE INDEX idx_todos_start_date ON todos(start_date);
 CREATE INDEX idx_todos_deadline ON todos(deadline);
 CREATE INDEX idx_todos_status ON todos(status);
 CREATE INDEX idx_todos_updated_at ON todos(updated_at);

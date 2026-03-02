@@ -28,6 +28,7 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/social", "/api/auth/refresh").permitAll()
                     .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    .requestMatchers("/uploads/**").permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .anyRequest().authenticated()
             }

@@ -12,7 +12,8 @@ android {
 
     defaultConfig {
         minSdk = 26
-        buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/\"")
+        buildConfigField("String", "BASE_URL", "\"http://192.168.0.7:8080/\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"your-google-client-id.apps.googleusercontent.com\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

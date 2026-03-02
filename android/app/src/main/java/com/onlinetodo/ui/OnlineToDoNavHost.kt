@@ -21,7 +21,7 @@ fun OnlineToDoNavHost(
     navController: NavHostController = rememberNavController(),
     startDestination: Screen = Screen.Login,
     initialTodoId: Long? = null,
-    initialQuickAdd: Boolean = false
+    quickAddCounter: Int = 0
 ) {
     // 자동 로그인(startDestination=Home) 상태에서 딥링크 처리
     // 로그인 화면을 거치지 않아도 initialTodoId가 있으면 TodoDetail로 즉시 이동
@@ -69,7 +69,7 @@ fun OnlineToDoNavHost(
                 onNavigateToCalendar = { navController.navigate(Screen.Calendar) },
                 onNavigateToTeam = { navController.navigate(Screen.Team) },
                 onNavigateToSettings = { navController.navigate(Screen.Settings) },
-                openAddDialog = initialQuickAdd
+                quickAddCounter = quickAddCounter
             )
         }
 

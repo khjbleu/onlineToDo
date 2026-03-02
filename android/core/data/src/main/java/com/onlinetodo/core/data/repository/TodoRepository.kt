@@ -1,5 +1,7 @@
 package com.onlinetodo.core.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.onlinetodo.core.common.util.NetworkResult
 import com.onlinetodo.core.data.mapper.*
 import com.onlinetodo.core.database.dao.CategoryDao
@@ -9,8 +11,12 @@ import com.onlinetodo.core.database.entity.TodoEntity
 import com.onlinetodo.core.model.*
 import com.onlinetodo.core.network.api.TodoApi
 import com.onlinetodo.core.network.dto.*
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,7 +25,8 @@ class TodoRepository @Inject constructor(
     private val todoApi: TodoApi,
     private val todoDao: TodoDao,
     private val categoryDao: CategoryDao,
-    private val commentDao: CommentDao
+    private val commentDao: CommentDao,
+    @ApplicationContext private val context: Context
 ) {
 
     // ─── 할 일 목록 (Local DB → UI, 백그라운드에서 Remote 갱신) ───
@@ -49,9 +56,10 @@ class TodoRepository @Inject constructor(
         teamId: Long? = null,
         assigneeId: Long? = null,
         priority: String = "MEDIUM",
+        startDate: String? = null,
         deadline: String? = null
     ): NetworkResult<Todo> = createTodo(
-        CreateTodoRequest(title, description, categoryId, teamId, assigneeId, priority, deadline)
+        CreateTodoRequest(title, description, categoryId, teamId, assigneeId, priority, startDate, deadline)
     )
 
     suspend fun createTodo(request: CreateTodoRequest): NetworkResult<Todo> {
@@ -229,6 +237,51 @@ class TodoRepository @Inject constructor(
         } catch (e: Exception) {
             commentDao.deleteComment(id)
             NetworkResult.Success(Unit)
+        }
+    }
+
+    // ─── 이미지 첨부 ───
+
+    suspend fun uploadAttachment(todoId: Long, imageUri: Uri): NetworkResult<Attachment> {
+        return try {
+            val contentResolver = context.contentResolver
+            val mimeType = contentResolver.getType(imageUri) ?: "image/jpeg"
+            val inputStream = contentResolver.openInputStream(imageUri) ?: return NetworkResult.Error(-1, "Cannot read file")
+            val bytes = inputStream.use { it.readBytes() }
+            val fileName = imageUri.lastPathSegment ?: "image.jpg"
+
+            val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+            val part = MultipartBody.Part.createFormData("file", fileName, requestBody)
+
+            val response = todoApi.uploadAttachment(todoId, part)
+            if (response.isSuccessful && response.body()?.success == true) {
+                val dto = response.body()!!.data!!
+                NetworkResult.Success(
+                    Attachment(
+                        id = dto.id,
+                        type = AttachmentType.valueOf(dto.type),
+                        url = dto.url,
+                        fileName = dto.fileName
+                    )
+                )
+            } else {
+                NetworkResult.Error(response.code(), response.body()?.error?.message ?: "Upload failed")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(-1, e.message ?: "Upload error")
+        }
+    }
+
+    suspend fun deleteAttachment(todoId: Long, attachmentId: Long): NetworkResult<Unit> {
+        return try {
+            val response = todoApi.deleteAttachment(todoId, attachmentId)
+            if (response.isSuccessful) {
+                NetworkResult.Success(Unit)
+            } else {
+                NetworkResult.Error(response.code(), "Delete attachment failed")
+            }
+        } catch (e: Exception) {
+            NetworkResult.Error(-1, e.message ?: "Network error")
         }
     }
 }

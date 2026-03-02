@@ -82,30 +82,58 @@ class HomeViewModel @Inject constructor(
         _filter.value = _filter.value.copy(status = status)
     }
 
-    fun createTodo(title: String, description: String?, categoryId: Long?, deadline: String?, priority: String = "MEDIUM") {
+    fun createTodo(
+        title: String,
+        description: String?,
+        categoryId: Long?,
+        deadline: String?,
+        priority: String = "MEDIUM",
+        startDate: String? = null
+    ) {
         viewModelScope.launch {
             _uiExtra.value = _uiExtra.value.copy(isLoading = true, showAddDialog = false)
-            todoRepository.createTodo(
+            when (val result = todoRepository.createTodo(
                 title = title,
                 description = description,
                 categoryId = categoryId,
                 priority = priority,
+                startDate = startDate,
                 deadline = deadline
-            )
-            _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+            )) {
+                is NetworkResult.Success -> {
+                    _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+                }
+                is NetworkResult.Error -> {
+                    _uiExtra.value = _uiExtra.value.copy(
+                        isLoading = false,
+                        error = result.message ?: "할 일 추가에 실패했습니다"
+                    )
+                }
+                is NetworkResult.Loading -> {}
+            }
         }
     }
 
     fun toggleStatus(todoId: Long, currentStatus: TodoStatus) {
         val newStatus = if (currentStatus == TodoStatus.DONE) TodoStatus.TODO else TodoStatus.DONE
         viewModelScope.launch {
-            todoRepository.updateStatus(todoId, newStatus.name)
+            when (val result = todoRepository.updateStatus(todoId, newStatus.name)) {
+                is NetworkResult.Error -> {
+                    _uiExtra.value = _uiExtra.value.copy(error = result.message ?: "상태 변경 실패")
+                }
+                else -> {}
+            }
         }
     }
 
     fun deleteTodo(todoId: Long) {
         viewModelScope.launch {
-            todoRepository.deleteTodo(todoId)
+            when (val result = todoRepository.deleteTodo(todoId)) {
+                is NetworkResult.Error -> {
+                    _uiExtra.value = _uiExtra.value.copy(error = result.message ?: "삭제에 실패했습니다")
+                }
+                else -> {}
+            }
         }
     }
 

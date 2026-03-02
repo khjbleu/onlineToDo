@@ -74,6 +74,7 @@ class TodoService(
             team = team,
             assignee = assignee,
             priority = request.priority,
+            startDate = request.startDate,
             deadline = request.deadline
         )
 
@@ -91,6 +92,7 @@ class TodoService(
         request.title?.let { todo.title = it }
         request.description?.let { todo.description = it }
         request.priority?.let { todo.priority = it }
+        request.startDate?.let { todo.startDate = it }
         request.deadline?.let { todo.deadline = it }
         request.status?.let {
             todo.status = it
@@ -124,6 +126,25 @@ class TodoService(
     fun deleteTodo(userId: Long, todoId: Long) {
         val todo = findTodoWithAccess(userId, todoId)
         todoRepository.delete(todo)
+    }
+
+    fun addAttachment(userId: Long, todoId: Long, url: String, originalFileName: String?): AttachmentResponse {
+        val todo = findTodoWithAccess(userId, todoId)
+        val attachment = todo.addAttachment(AttachmentType.IMAGE, url, originalFileName)
+        todo.syncVersion++
+        todoRepository.save(todo)
+        return attachment.toResponse()
+    }
+
+    fun removeAttachment(userId: Long, todoId: Long, attachmentId: Long): String {
+        val todo = findTodoWithAccess(userId, todoId)
+        val attachment = todo.attachments.find { it.id == attachmentId }
+            ?: throw NotFoundException("Attachment", attachmentId)
+        val url = attachment.url
+        todo.attachments.remove(attachment)
+        todo.syncVersion++
+        todoRepository.save(todo)
+        return url
     }
 
     private fun findTodoWithAccess(userId: Long, todoId: Long): Todo {

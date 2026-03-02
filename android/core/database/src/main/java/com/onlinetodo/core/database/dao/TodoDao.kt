@@ -15,7 +15,13 @@ interface TodoDao {
     @Query("SELECT * FROM todos WHERE (:categoryId IS NULL OR categoryId = :categoryId) AND (:status IS NULL OR status = :status) AND (:teamId IS NULL OR teamId = :teamId)")
     fun getFilteredTodos(categoryId: Long?, status: String?, teamId: Long?): Flow<List<TodoEntity>>
 
-    @Query("SELECT * FROM todos WHERE deadline BETWEEN :start AND :end")
+    @Query("""
+        SELECT * FROM todos WHERE
+            (deadline BETWEEN :start AND :end)
+            OR (startDate BETWEEN :start AND :end)
+            OR (startDate <= :start AND deadline >= :end)
+            OR (startDate IS NULL AND deadline BETWEEN :start AND :end)
+    """)
     fun getTodosForDateRange(start: String, end: String): Flow<List<TodoEntity>>
 
     @Query("SELECT * FROM todos WHERE id = :id")

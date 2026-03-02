@@ -16,6 +16,7 @@ data class Todo(
     val assigneeName: String? = null,
     val status: TodoStatus = TodoStatus.TODO,
     val priority: TodoPriority = TodoPriority.MEDIUM,
+    val startDate: LocalDateTime? = null,
     val deadline: LocalDateTime? = null,
     val completedAt: LocalDateTime? = null,
     val attachments: List<Attachment> = emptyList(),

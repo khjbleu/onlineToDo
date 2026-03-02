@@ -20,6 +20,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onlinetodo.core.model.*
 import com.onlinetodo.feature.home.viewmodel.HomeViewModel
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -30,14 +32,15 @@ fun HomeScreen(
     onNavigateToCalendar: () -> Unit,
     onNavigateToTeam: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    openAddDialog: Boolean = false,
+    quickAddCounter: Int = 0,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // 위젯 + 버튼으로 진입 시 할 일 추가 다이얼로그 자동 열기
-    LaunchedEffect(openAddDialog) {
-        if (openAddDialog) viewModel.showAddDialog()
+    // 카운터가 변할 때마다 트리거 (Boolean과 달리 매번 증가하므로 항상 recomposition)
+    LaunchedEffect(quickAddCounter) {
+        if (quickAddCounter > 0) viewModel.showAddDialog()
     }
 
     Scaffold(
@@ -126,8 +129,8 @@ fun HomeScreen(
         AddTodoDialog(
             categories = uiState.categories,
             onDismiss = viewModel::hideAddDialog,
-            onConfirm = { title, description, categoryId ->
-                viewModel.createTodo(title, description, categoryId, null)
+            onConfirm = { title, description, categoryId, priority, startDate, deadline ->
+                viewModel.createTodo(title, description, categoryId, deadline, priority, startDate)
             }
         )
     }
@@ -252,12 +255,17 @@ private fun TodoItem(
                     }
                 }
 
-                // 데드라인
-                todo.deadline?.let {
+                // 시작일 ~ 마감일
+                val dateInfo = buildString {
+                    todo.startDate?.let { append("시작: ${it.toString().replace("T", " ").take(10)}") }
+                    if (todo.startDate != null && todo.deadline != null) append("  →  ")
+                    todo.deadline?.let { append("마감: ${it.toString().replace("T", " ").take(10)}") }
+                }
+                if (dateInfo.isNotEmpty()) {
                     Text(
-                        text = "마감: ${it.toString().replace("T", " ").take(16)}",
+                        text = dateInfo,
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.error
+                        color = if (todo.deadline != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -284,21 +292,34 @@ private fun TodoItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddTodoDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
-    onConfirm: (String, String?, Long?) -> Unit
+    onConfirm: (title: String, description: String?, categoryId: Long?, priority: String, startDate: String?, deadline: String?) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+    var selectedPriority by remember { mutableStateOf("MEDIUM") }
+    var startDateText by remember { mutableStateOf("") }
+    var deadlineText by remember { mutableStateOf("") }
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showDeadlinePicker by remember { mutableStateOf(false) }
+    var priorityExpanded by remember { mutableStateOf(false) }
+
+    val priorities = listOf("LOW" to "낮음", "MEDIUM" to "보통", "HIGH" to "높음", "URGENT" to "긴급")
+    val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("할 일 추가") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -313,6 +334,30 @@ private fun AddTodoDialog(
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // 우선순위
+                ExposedDropdownMenuBox(
+                    expanded = priorityExpanded,
+                    onExpandedChange = { priorityExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = priorities.first { it.first == selectedPriority }.second,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("우선순위") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = priorityExpanded) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
+                        priorities.forEach { (value, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = { selectedPriority = value; priorityExpanded = false }
+                            )
+                        }
+                    }
+                }
+
                 if (categories.isNotEmpty()) {
                     Text("카테고리", style = MaterialTheme.typography.labelMedium)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,11 +377,62 @@ private fun AddTodoDialog(
                         }
                     }
                 }
+
+                // 시작일
+                OutlinedTextField(
+                    value = startDateText,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("시작일 (선택)") },
+                    trailingIcon = {
+                        Row {
+                            if (startDateText.isNotEmpty()) {
+                                IconButton(onClick = { startDateText = "" }) {
+                                    Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            IconButton(onClick = { showStartDatePicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // 마감일
+                OutlinedTextField(
+                    value = deadlineText,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("마감일 (선택)") },
+                    trailingIcon = {
+                        Row {
+                            if (deadlineText.isNotEmpty()) {
+                                IconButton(onClick = { deadlineText = "" }) {
+                                    Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            IconButton(onClick = { showDeadlinePicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (title.isNotBlank()) onConfirm(title, description.ifBlank { null }, selectedCategoryId) },
+                onClick = {
+                    if (title.isNotBlank()) onConfirm(
+                        title,
+                        description.ifBlank { null },
+                        selectedCategoryId,
+                        selectedPriority,
+                        startDateText.ifBlank { null }?.let { "${it}T00:00:00" },
+                        deadlineText.ifBlank { null }?.let { "${it}T23:59:59" }
+                    )
+                },
                 enabled = title.isNotBlank()
             ) { Text("추가") }
         },
@@ -344,4 +440,40 @@ private fun AddTodoDialog(
             TextButton(onClick = onDismiss) { Text("취소") }
         }
     )
+
+    if (showStartDatePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showStartDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        startDateText = date.format(dateFormatter)
+                    }
+                    showStartDatePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showStartDatePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
+    }
+
+    if (showDeadlinePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDeadlinePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        deadlineText = date.format(dateFormatter)
+                    }
+                    showDeadlinePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showDeadlinePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
+    }
 }

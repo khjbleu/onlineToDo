@@ -40,6 +40,9 @@ class Todo(
     @Column(nullable = false)
     var priority: TodoPriority = TodoPriority.MEDIUM,
 
+    @Column(name = "start_date")
+    var startDate: LocalDateTime? = null,
+
     @Column
     var deadline: LocalDateTime? = null,
 

@@ -1,7 +1,9 @@
 package com.onlinetodo.feature.tododetail.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.onlinetodo.core.common.util.NetworkResult
 import com.onlinetodo.core.data.repository.TodoRepository
 import com.onlinetodo.core.model.Comment
 import com.onlinetodo.core.model.Todo
@@ -66,6 +68,47 @@ class TodoDetailViewModel @Inject constructor(
         viewModelScope.launch {
             todoRepository.deleteComment(commentId)
         }
+    }
+
+    fun uploadImage(todoId: Long, imageUri: Uri) {
+        viewModelScope.launch {
+            _extra.value = _extra.value.copy(isLoading = true)
+            when (val result = todoRepository.uploadAttachment(todoId, imageUri)) {
+                is NetworkResult.Success -> {
+                    // 업로드 성공 후 todo 다시 로드
+                    todoRepository.syncFromServer()
+                    val updatedTodo = todoRepository.getTodoById(todoId)
+                    _extra.value = _extra.value.copy(todo = updatedTodo, isLoading = false)
+                }
+                is NetworkResult.Error -> {
+                    _extra.value = _extra.value.copy(
+                        isLoading = false,
+                        error = result.message
+                    )
+                }
+                is NetworkResult.Loading -> { /* ignore */ }
+            }
+        }
+    }
+
+    fun deleteAttachment(todoId: Long, attachmentId: Long) {
+        viewModelScope.launch {
+            when (val result = todoRepository.deleteAttachment(todoId, attachmentId)) {
+                is NetworkResult.Success -> {
+                    todoRepository.syncFromServer()
+                    val updatedTodo = todoRepository.getTodoById(todoId)
+                    _extra.value = _extra.value.copy(todo = updatedTodo)
+                }
+                is NetworkResult.Error -> {
+                    _extra.value = _extra.value.copy(error = result.message)
+                }
+                is NetworkResult.Loading -> { /* ignore */ }
+            }
+        }
+    }
+
+    fun clearError() {
+        _extra.value = _extra.value.copy(error = null)
     }
 }
 

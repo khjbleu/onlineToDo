@@ -6,6 +6,7 @@ import com.onlinetodo.core.network.dto.TodoDto
 import com.onlinetodo.core.network.dto.CategoryDto
 import com.onlinetodo.core.network.dto.CommentDto
 import com.onlinetodo.core.network.dto.TeamDto
+import java.time.LocalDateTime
 
 // DTO → Entity
 fun TodoDto.toEntity() = TodoEntity(
@@ -21,6 +22,7 @@ fun TodoDto.toEntity() = TodoEntity(
     assigneeName = assigneeName,
     status = status,
     priority = priority,
+    startDate = startDate,
     deadline = deadline,
     completedAt = completedAt,
     commentCount = commentCount,
@@ -60,6 +62,10 @@ fun TeamDto.toEntity() = TeamEntity(
     createdAt = createdAt
 )
 
+// ISO datetime 문자열 → LocalDateTime 안전 파싱
+private fun parseDateTime(value: String?): LocalDateTime? =
+    value?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+
 // Entity → Model
 fun TodoEntity.toModel() = Todo(
     id = id,
@@ -74,8 +80,13 @@ fun TodoEntity.toModel() = Todo(
     assigneeName = assigneeName,
     status = TodoStatus.valueOf(status),
     priority = TodoPriority.valueOf(priority),
+    startDate = parseDateTime(startDate),
+    deadline = parseDateTime(deadline),
+    completedAt = parseDateTime(completedAt),
     syncVersion = syncVersion,
-    commentCount = commentCount
+    commentCount = commentCount,
+    createdAt = parseDateTime(createdAt) ?: LocalDateTime.now(),
+    updatedAt = parseDateTime(updatedAt) ?: LocalDateTime.now()
 )
 
 fun CategoryEntity.toModel() = Category(
@@ -94,7 +105,9 @@ fun CommentEntity.toModel() = Comment(
     userId = userId,
     userName = userName,
     userProfileImageUrl = userProfileImageUrl,
-    content = content
+    content = content,
+    createdAt = parseDateTime(createdAt) ?: LocalDateTime.now(),
+    updatedAt = parseDateTime(updatedAt) ?: LocalDateTime.now()
 )
 
 fun TeamEntity.toModel() = Team(
