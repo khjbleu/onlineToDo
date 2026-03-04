@@ -12,7 +12,17 @@ interface TodoDao {
     @Query("SELECT * FROM todos WHERE teamId = :teamId ORDER BY deadline ASC")
     fun getTeamTodos(teamId: Long): Flow<List<TodoEntity>>
 
-    @Query("SELECT * FROM todos WHERE (:categoryId IS NULL OR categoryId = :categoryId) AND (:status IS NULL OR status = :status) AND (:teamId IS NULL OR teamId = :teamId)")
+    @Query("""
+        SELECT * FROM todos
+        WHERE (:categoryId IS NULL OR categoryId = :categoryId)
+          AND (:status IS NULL OR status = :status)
+          AND (:teamId IS NULL OR teamId = :teamId)
+        ORDER BY
+            CASE status WHEN 'DONE' THEN 1 ELSE 0 END ASC,
+            CASE priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END ASC,
+            deadline ASC,
+            createdAt DESC
+    """)
     fun getFilteredTodos(categoryId: Long?, status: String?, teamId: Long?): Flow<List<TodoEntity>>
 
     @Query("""

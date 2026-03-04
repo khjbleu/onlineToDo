@@ -122,7 +122,11 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleStatus(todoId: Long, currentStatus: TodoStatus) {
-        val newStatus = if (currentStatus == TodoStatus.DONE) TodoStatus.TODO else TodoStatus.DONE
+        val newStatus = when (currentStatus) {
+            TodoStatus.TODO -> TodoStatus.IN_PROGRESS
+            TodoStatus.IN_PROGRESS -> TodoStatus.DONE
+            TodoStatus.DONE -> TodoStatus.TODO
+        }
         viewModelScope.launch {
             when (val result = todoRepository.updateStatus(todoId, newStatus.name)) {
                 is NetworkResult.Error -> {

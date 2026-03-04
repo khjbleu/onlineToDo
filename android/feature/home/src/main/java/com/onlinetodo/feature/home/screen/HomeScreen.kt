@@ -52,6 +52,9 @@ fun HomeScreen(
         if (quickAddCounter > 0) viewModel.showAddDialog()
     }
 
+    // 삭제 확인 대상 Todo
+    var todoToDelete by remember { mutableStateOf<Todo?>(null) }
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -125,7 +128,7 @@ fun HomeScreen(
                                 todo = todo,
                                 onToggle = { viewModel.toggleStatus(todo.id, todo.status) },
                                 onClick = { onNavigateToDetail(todo.id) },
-                                onDelete = { viewModel.deleteTodo(todo.id) }
+                                onDelete = { todoToDelete = todo }
                             )
                         }
                     }
@@ -141,6 +144,29 @@ fun HomeScreen(
             onDismiss = viewModel::hideAddDialog,
             onConfirm = { title, description, categoryId, priority, startDate, deadline ->
                 viewModel.createTodo(title, description, categoryId, deadline, priority, startDate)
+            }
+        )
+    }
+
+    // 삭제 확인 다이얼로그
+    todoToDelete?.let { todo ->
+        AlertDialog(
+            onDismissRequest = { todoToDelete = null },
+            title = { Text("할 일 삭제") },
+            text = { Text("\"${todo.title}\"을(를) 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTodo(todo.id)
+                        todoToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) { Text("삭제") }
+            },
+            dismissButton = {
+                TextButton(onClick = { todoToDelete = null }) { Text("취소") }
             }
         )
     }
@@ -203,6 +229,13 @@ private fun TodoItem(
 ) {
     val isDone = todo.status == TodoStatus.DONE
 
+    // 3-상태 아이콘 및 색상
+    val (statusIcon, statusColor) = when (todo.status) {
+        TodoStatus.TODO -> Icons.Filled.RadioButtonUnchecked to MaterialTheme.colorScheme.outline
+        TodoStatus.IN_PROGRESS -> Icons.Filled.PlayCircle to MaterialTheme.colorScheme.secondary
+        TodoStatus.DONE -> Icons.Filled.CheckCircle to MaterialTheme.colorScheme.primary
+    }
+
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth()
@@ -213,10 +246,14 @@ private fun TodoItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(
-                checked = isDone,
-                onCheckedChange = { onToggle() }
-            )
+            IconButton(onClick = onToggle, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    statusIcon,
+                    contentDescription = "상태 변경",
+                    tint = statusColor,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
 
             Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(

@@ -7,6 +7,7 @@ import com.onlinetodo.core.common.util.NetworkResult
 import com.onlinetodo.core.data.repository.TodoRepository
 import com.onlinetodo.core.model.Comment
 import com.onlinetodo.core.model.Todo
+import com.onlinetodo.core.network.dto.UpdateTodoRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -103,6 +104,41 @@ class TodoDetailViewModel @Inject constructor(
                     _extra.value = _extra.value.copy(error = result.message)
                 }
                 is NetworkResult.Loading -> { /* ignore */ }
+            }
+        }
+    }
+
+    fun updateTodo(
+        todoId: Long,
+        title: String,
+        description: String?,
+        priority: String?,
+        categoryId: Long?,
+        startDate: String?,
+        deadline: String?
+    ) {
+        viewModelScope.launch {
+            _extra.value = _extra.value.copy(isLoading = true)
+            val request = UpdateTodoRequest(
+                title = title,
+                description = description,
+                priority = priority,
+                categoryId = categoryId,
+                startDate = startDate,
+                deadline = deadline
+            )
+            when (val result = todoRepository.updateTodo(todoId, request)) {
+                is NetworkResult.Success -> {
+                    val updatedTodo = result.data
+                    _extra.value = _extra.value.copy(todo = updatedTodo, isLoading = false)
+                }
+                is NetworkResult.Error -> {
+                    _extra.value = _extra.value.copy(
+                        isLoading = false,
+                        error = result.message ?: "수정에 실패했습니다"
+                    )
+                }
+                is NetworkResult.Loading -> {}
             }
         }
     }

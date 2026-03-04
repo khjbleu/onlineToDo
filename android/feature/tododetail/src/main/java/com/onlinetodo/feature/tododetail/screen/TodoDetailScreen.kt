@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -37,6 +38,32 @@ fun TodoDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var commentText by remember { mutableStateOf("") }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // 편집 모드 상태
+    var isEditMode by remember { mutableStateOf(false) }
+    var editTitle by remember { mutableStateOf("") }
+    var editDescription by remember { mutableStateOf("") }
+    var editPriority by remember { mutableStateOf("MEDIUM") }
+    var editStartDate by remember { mutableStateOf("") }
+    var editDeadline by remember { mutableStateOf("") }
+    var showEditStartDatePicker by remember { mutableStateOf(false) }
+    var showEditDeadlinePicker by remember { mutableStateOf(false) }
+    var editPriorityExpanded by remember { mutableStateOf(false) }
+
+    val priorities = listOf("LOW" to "낮음", "MEDIUM" to "보통", "HIGH" to "높음", "URGENT" to "긴급")
+    val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+    // todo 로드 시 편집 필드 초기화
+    LaunchedEffect(uiState.todo) {
+        uiState.todo?.let { todo ->
+            editTitle = todo.title
+            editDescription = todo.description ?: ""
+            editPriority = todo.priority.name
+            editStartDate = todo.startDate?.format(dateFormatter) ?: ""
+            editDeadline = todo.deadline?.format(dateFormatter) ?: ""
+        }
+    }
 
     // 이미지 피커 런처
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -50,24 +77,68 @@ fun TodoDetailScreen(
     }
 
     // 에러 스낵바
-    uiState.error?.let { error ->
-        LaunchedEffect(error) {
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(message = it, duration = SnackbarDuration.Short)
             viewModel.clearError()
         }
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(uiState.todo?.title ?: "할 일 상세") },
+                title = { Text(if (isEditMode) "편집" else (uiState.todo?.title ?: "할 일 상세")) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로")
+                    IconButton(onClick = {
+                        if (isEditMode) {
+                            isEditMode = false
+                            // 편집 취소 → 원래 값 복원
+                            uiState.todo?.let { todo ->
+                                editTitle = todo.title
+                                editDescription = todo.description ?: ""
+                                editPriority = todo.priority.name
+                                editStartDate = todo.startDate?.format(dateFormatter) ?: ""
+                                editDeadline = todo.deadline?.format(dateFormatter) ?: ""
+                            }
+                        } else {
+                            onNavigateBack()
+                        }
+                    }) {
+                        Icon(
+                            if (isEditMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isEditMode) "취소" else "뒤로"
+                        )
                     }
                 },
                 actions = {
-                    IconButton(onClick = { imagePickerLauncher.launch("image/*") }) {
-                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "이미지 첨부")
+                    if (isEditMode) {
+                        TextButton(
+                            onClick = {
+                                if (editTitle.isNotBlank()) {
+                                    viewModel.updateTodo(
+                                        todoId = todoId,
+                                        title = editTitle,
+                                        description = editDescription.ifBlank { null },
+                                        priority = editPriority,
+                                        categoryId = uiState.todo?.categoryId,
+                                        startDate = editStartDate.ifBlank { null }?.let { "${it}T00:00:00" },
+                                        deadline = editDeadline.ifBlank { null }?.let { "${it}T23:59:59" }
+                                    )
+                                    isEditMode = false
+                                }
+                            },
+                            enabled = editTitle.isNotBlank()
+                        ) {
+                            Text("저장", fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        IconButton(onClick = { isEditMode = true }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "편집")
+                        }
+                        IconButton(onClick = { imagePickerLauncher.launch("image/*") }) {
+                            Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "이미지 첨부")
+                        }
                     }
                 }
             )
@@ -124,32 +195,131 @@ fun TodoDetailScreen(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(todo.title, style = MaterialTheme.typography.titleMedium)
-
-                                todo.description?.let { desc ->
-                                    Text(
-                                        desc,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                if (isEditMode) {
+                                    // === 편집 모드 ===
+                                    OutlinedTextField(
+                                        value = editTitle,
+                                        onValueChange = { editTitle = it },
+                                        label = { Text("제목") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                }
+                                    OutlinedTextField(
+                                        value = editDescription,
+                                        onValueChange = { editDescription = it },
+                                        label = { Text("설명") },
+                                        minLines = 2,
+                                        maxLines = 5,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
 
-                                HorizontalDivider()
+                                    // 우선순위 드롭다운
+                                    ExposedDropdownMenuBox(
+                                        expanded = editPriorityExpanded,
+                                        onExpandedChange = { editPriorityExpanded = it }
+                                    ) {
+                                        OutlinedTextField(
+                                            value = priorities.first { it.first == editPriority }.second,
+                                            onValueChange = {},
+                                            readOnly = true,
+                                            label = { Text("우선순위") },
+                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = editPriorityExpanded) },
+                                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                                        )
+                                        ExposedDropdownMenu(
+                                            expanded = editPriorityExpanded,
+                                            onDismissRequest = { editPriorityExpanded = false }
+                                        ) {
+                                            priorities.forEach { (value, label) ->
+                                                DropdownMenuItem(
+                                                    text = { Text(label) },
+                                                    onClick = { editPriority = value; editPriorityExpanded = false }
+                                                )
+                                            }
+                                        }
+                                    }
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    InfoChip("상태", todo.status.name)
-                                    InfoChip("우선순위", todo.priority.name)
-                                }
+                                    // 시작일
+                                    OutlinedTextField(
+                                        value = editStartDate,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("시작일") },
+                                        trailingIcon = {
+                                            Row {
+                                                if (editStartDate.isNotEmpty()) {
+                                                    IconButton(onClick = { editStartDate = "" }) {
+                                                        Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                                    }
+                                                }
+                                                IconButton(onClick = { showEditStartDatePicker = true }) {
+                                                    Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
 
-                                todo.categoryName?.let { InfoChip("카테고리", it) }
-                                todo.startDate?.let {
-                                    InfoChip("시작일", it.toString().replace("T", " ").take(16))
+                                    // 마감일
+                                    OutlinedTextField(
+                                        value = editDeadline,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("마감일") },
+                                        trailingIcon = {
+                                            Row {
+                                                if (editDeadline.isNotEmpty()) {
+                                                    IconButton(onClick = { editDeadline = "" }) {
+                                                        Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                                    }
+                                                }
+                                                IconButton(onClick = { showEditDeadlinePicker = true }) {
+                                                    Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    // === 보기 모드 ===
+                                    Text(todo.title, style = MaterialTheme.typography.titleMedium)
+
+                                    todo.description?.let { desc ->
+                                        Text(
+                                            desc,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    HorizontalDivider()
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        val statusLabel = when (todo.status) {
+                                            TodoStatus.TODO -> "할 일"
+                                            TodoStatus.IN_PROGRESS -> "진행중"
+                                            TodoStatus.DONE -> "완료"
+                                        }
+                                        InfoChip("상태", statusLabel)
+                                        val priorityLabel = when (todo.priority) {
+                                            TodoPriority.URGENT -> "긴급"
+                                            TodoPriority.HIGH -> "높음"
+                                            TodoPriority.MEDIUM -> "보통"
+                                            TodoPriority.LOW -> "낮음"
+                                        }
+                                        InfoChip("우선순위", priorityLabel)
+                                    }
+
+                                    todo.categoryName?.let { InfoChip("카테고리", it) }
+                                    todo.startDate?.let {
+                                        InfoChip("시작일", it.format(dateFormatter))
+                                    }
+                                    todo.deadline?.let {
+                                        InfoChip("마감일", it.format(dateFormatter))
+                                    }
+                                    todo.assigneeName?.let { InfoChip("담당자", it) }
+                                    InfoChip("작성일", formatRelativeTime(todo.createdAt))
                                 }
-                                todo.deadline?.let {
-                                    InfoChip("마감일", it.toString().replace("T", " ").take(16))
-                                }
-                                todo.assigneeName?.let { InfoChip("담당자", it) }
-                                InfoChip("작성일", formatRelativeTime(todo.createdAt))
                             }
                         }
                     }
@@ -224,6 +394,44 @@ fun TodoDetailScreen(
                 }
             }
         }
+    }
+
+    // 편집 모드 시작일 DatePicker
+    if (showEditStartDatePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showEditStartDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        editStartDate = date.format(dateFormatter)
+                    }
+                    showEditStartDatePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showEditStartDatePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
+    }
+
+    // 편집 모드 마감일 DatePicker
+    if (showEditDeadlinePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showEditDeadlinePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        editDeadline = date.format(dateFormatter)
+                    }
+                    showEditDeadlinePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showEditDeadlinePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
     }
 }
 
