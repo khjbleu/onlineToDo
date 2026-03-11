@@ -36,9 +36,9 @@ file:
   upload-dir: ${FILE_UPLOAD_DIR:./uploads}
   max-size: 10485760  # 10MB
 
-# Google OAuth
+# Google OAuth — Web Client ID (client_type: 3 from google-services.json)
 google:
-  client-id: ${GOOGLE_CLIENT_ID:your-google-client-id.apps.googleusercontent.com}
+  client-id: ${GOOGLE_CLIENT_ID:700277131661-o0evs493vutomp7iejts0kskf5bq50hm.apps.googleusercontent.com}
 
 # Logging
 logging:

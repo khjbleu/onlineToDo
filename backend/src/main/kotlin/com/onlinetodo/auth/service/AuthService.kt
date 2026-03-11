@@ -131,6 +131,9 @@ class AuthService(
         val accessToken = jwtTokenProvider.generateAccessToken(user.id, user.email)
         val refreshTokenStr = jwtTokenProvider.generateRefreshToken(user.id, user.email)
 
+        // 기존 리프레시 토큰 삭제 (로그인/가입 시 중복 토큰 방지)
+        refreshTokenRepository.deleteByUserId(user.id)
+
         // Store refresh token
         val refreshToken = RefreshToken(
             user = user,

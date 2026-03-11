@@ -1,5 +1,6 @@
 package com.onlinetodo.core.network.interceptor
 
+import android.os.Build
 import com.onlinetodo.core.common.datastore.UserPreferencesDataStore
 import com.onlinetodo.core.network.BuildConfig
 import kotlinx.coroutines.flow.firstOrNull
@@ -59,8 +60,14 @@ class TokenAuthenticator @Inject constructor(
         val requestBody = """{"refreshToken":"$refreshToken"}"""
             .toRequestBody("application/json".toMediaType())
 
+        // NetworkModule과 동일한 에뮬레이터 감지 로직 적용
+        val isEmulator = Build.FINGERPRINT.contains("generic", ignoreCase = true)
+                || Build.MODEL.contains("Emulator", ignoreCase = true)
+                || Build.MODEL.contains("SDK", ignoreCase = true)
+        val baseUrl = if (isEmulator) BuildConfig.BASE_URL else BuildConfig.BASE_URL_DEVICE
+
         val refreshRequest = Request.Builder()
-            .url(BuildConfig.BASE_URL + "api/auth/refresh")
+            .url(baseUrl + "api/auth/refresh")
             .post(requestBody)
             .build()
 

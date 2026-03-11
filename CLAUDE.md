@@ -1,4 +1,191 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+---
+
 # OnlineToDo 프로젝트 - Claude Code 설정
+
+## 개발 환경
+
+### 필수 도구
+- **JDK**: Java 17 (Windows: `C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`)
+- **Android SDK**: compileSdk 35, minSdk 26, targetSdk 35
+- **Docker**: MariaDB 10.11 컨테이너 실행용
+- **Shell**: Git Bash (Windows에서 실행)
+
+### 백엔드 (Spring Boot + Kotlin)
+
+**빌드:**
+```bash
+cd backend
+./gradlew build                    # 전체 빌드 (테스트 포함)
+./gradlew compileKotlin            # 컴파일만 (테스트 제외)
+./gradlew bootJar                  # 실행 가능한 JAR 생성
+```
+
+**실행:**
+```bash
+cd backend
+./gradlew bootRun                  # 개발 서버 실행 (src/main/resources에서 application.yml 자동 로드)
+docker-compose up -d               # MariaDB 컨테이너 시작 (bootRun 전에 실행)
+docker-compose down                # MariaDB 컨테이너 종료
+```
+
+**테스트:**
+```bash
+cd backend
+./gradlew test                     # 전체 테스트 실행
+./gradlew test --tests "ClassName" # 특정 클래스 테스트
+```
+
+**린트/포맷:**
+```bash
+cd backend
+./gradlew ktlintFormat             # Kotlin 코드 포맷팅 (대부분의 스타일 자동 수정)
+```
+
+**API 문서:**
+- Swagger UI: `http://localhost:8080/swagger-ui.html` (bootRun 실행 중)
+
+### Android (Jetpack Compose + 멀티모듈)
+
+**빌드:**
+```bash
+cd android
+./gradlew build                    # 전체 빌드 (테스트 포함)
+./gradlew assembleDebug            # Debug APK 생성
+./gradlew assembleRelease          # Release APK 생성 (서명 필요)
+```
+
+**실행 (에뮬레이터/실기기):**
+```bash
+cd android
+./gradlew :app:installDebug        # Debug APK 설치 및 실행
+```
+
+**테스트:**
+```bash
+cd android
+./gradlew test                     # 단위 테스트 실행
+./gradlew connectedAndroidTest     # 기기/에뮬레이터 테스트 (Instrumented tests)
+```
+
+**린트/정적 분석:**
+```bash
+cd android
+./gradlew lint                     # Android Lint 분석
+./gradlew ktlintCheck              # Kotlin 코드 스타일 검사
+./gradlew ktlintFormat             # 코드 자동 포맷팅
+```
+
+---
+
+## 고수준 아키텍처
+
+### 프로젝트 구조
+
+```
+onlineToDo/
+├── backend/                        # Spring Boot + Kotlin + MariaDB
+│   ├── src/main/kotlin/com/onlinetodo/
+│   │   ├── auth/                  # 인증 (JWT, 소셜 로그인)
+│   │   ├── todo/                  # Todo CRUD
+│   │   ├── team/                  # 팀 협업 기능
+│   │   ├── notification/          # FCM 푸시 알림
+│   │   └── file/                  # 파일 업로드
+│   ├── src/main/resources/
+│   │   ├── application.yml        # 데이터베이스, JWT, 파일 업로드 설정
+│   │   └── schema.sql             # MariaDB 스키마
+│   └── docker-compose.yml         # MariaDB 컨테이너 설정
+│
+├── android/                        # Jetpack Compose + 12개 모듈 구조
+│   ├── app/                       # 메인 앱 (Navigation, Notification, Sync)
+│   ├── core/
+│   │   ├── model/                 # 데이터 클래스 (공유)
+│   │   ├── data/                  # Repository 패턴 구현
+│   │   ├── database/              # Room 로컬 캐시
+│   │   ├── network/               # Retrofit HTTP 클라이언트
+│   │   └── common/                # 유틸리티, 상수, 확장 함수
+│   ├── feature/                   # 기능별 독립 모듈
+│   │   ├── auth/                  # 로그인, 회원가입, 소셜 로그인
+│   │   ├── home/                  # Todo 목록
+│   │   ├── tododetail/            # Todo 상세, 편집, 삭제
+│   │   ├── calendar/              # 캘린더 뷰
+│   │   ├── team/                  # 팀 관리
+│   │   └── settings/              # 사용자 설정
+│   └── widget/                    # Android App Widget (홈화면 Todo 위젯)
+│
+└── docs/                          # 설계, 분석 문서
+```
+
+### 핵심 아키텍처 패턴
+
+#### Backend (Spring Boot)
+- **Authentication**: JWT (Access 30분, Refresh 14일)
+- **Database**: MariaDB (schema.sql로 자동 초기화)
+- **API**: RESTful endpoints (OpenAPI/Swagger 문서화)
+- **Layering**: Controller → Service → Repository → JPA Entity
+- **Social Login**: Google, Naver, Kakao (스텁 구현 완료, 검증 로직 미완성)
+
+#### Android (Compose)
+- **DI**: Hilt (Module, ViewModel, Repository 주입)
+- **UI Framework**: Jetpack Compose (선언형 UI)
+- **Navigation**: Compose Navigation (app/ui/OnlineToDoNavHost.kt)
+- **Data Layer**:
+  - Repository 패턴 (core/data에서 API + 로컬 캐시 통합)
+  - Room 데이터베이스 (오프라인 지원)
+  - Retrofit HTTP 클라이언트
+- **State Management**: ViewModel + StateFlow
+- **Notifications**:
+  - FCM (Firebase Cloud Messaging)
+  - AlarmReceiver (로컬 알림 스케줄)
+  - WorkManager (백그라운드 동기화)
+- **App Widget**: 홈화면 Todo 위젯 (TodoWidget.kt, TodoWidgetUpdater.kt)
+
+### 데이터 흐름
+
+**API 요청 흐름:**
+```
+Compose UI → ViewModel → Repository → Retrofit/API → Backend
+                      ↓
+                   Room DB (캐시)
+```
+
+**푸시 알림 흐름:**
+```
+Backend → FCM → TodoFirebaseMessagingService →
+  NotificationScheduler (AlarmReceiver) → 사용자 알림
+```
+
+**App Widget 업데이트:**
+```
+백그라운드 동기화 (SyncWorker) → TodoWidgetUpdater → 홈화면 위젯 새로고침
+```
+
+---
+
+## 주요 파일 및 설정
+
+### Backend 설정
+- `application.yml`: 데이터베이스 URL, JWT 키, 파일 업로드 경로
+  - `jwt.secret`: 기본값은 개발용 (프로덕션에서는 환경 변수로 교체)
+  - `file.upload-dir`: 파일 업로드 저장 위치 (기본값: `./uploads`)
+
+### Android 설정
+- **BASE_URL** (backend 서버 주소):
+  - `android/core/network/src/main/kotlin/.../di/NetworkModule.kt`에서 설정
+  - 에뮬레이터: `http://10.0.2.2:8080/`
+  - 실기기: `http://{YOUR_PC_IP}:8080/`
+  - 자동 감지 로직 포함 (emulator 감지 후 자동 선택)
+
+- **Firebase 설정**:
+  - `app/google-services.json`: 플레이스홀더 파일 (Firebase 콘솔에서 실제 파일 다운로드 필요)
+  - FCM 토큰 자동 수집 (TodoFirebaseMessagingService.kt)
+
+- **알림 권한**: Android 13+ API 33 이상에서 `POST_NOTIFICATIONS` 권한 요청 필요
+
+---
 
 ## MCP Servers (Model Context Protocol)
 
@@ -178,5 +365,78 @@ onlineToDo/
 
 ---
 
-**마지막 업데이트**: 2026-03-02
+**마지막 업데이트**: 2026-03-04
 **NotebookLM MCP 버전**: latest (npx에서 자동 관리)
+
+---
+
+## 일반적인 개발 워크플로우
+
+### 1. 새 기능 개발 (Backend)
+```bash
+# 1. DB 스키마 변경 필요시 schema.sql 수정
+# 2. JPA Entity 및 Repository 추가
+# 3. Service 로직 구현
+# 4. Controller 엔드포인트 추가
+# 5. 테스트
+cd backend
+docker-compose up -d            # DB 시작
+./gradlew bootRun              # 개발 서버 실행
+./gradlew test                 # 테스트 실행
+```
+
+### 2. 새 기능 개발 (Android)
+```bash
+# 1. core/model에 데이터 클래스 추가 (필요시)
+# 2. core/network에서 API 인터페이스 정의 (Retrofit)
+# 3. core/data에서 Repository 구현 (API + Room DB)
+# 4. feature/*/에서 ViewModel 및 Compose UI 구현
+# 5. 테스트
+cd android
+./gradlew :app:installDebug    # 빌드 및 설치
+./gradlew test                 # 단위 테스트
+./gradlew connectedAndroidTest # 기기 테스트 (에뮬레이터/실기기 필요)
+```
+
+### 3. 모듈 간 의존성 추가
+- feature 모듈은 core 모듈만 의존
+- core 모듈들은 서로 의존 가능하나 순환 의존 금지
+- app 모듈은 모든 core, feature, widget 의존
+
+### 4. API 통합 (Backend ↔ Android)
+```bash
+# 1. Backend: application.yml의 포트 확인 (기본 8080)
+# 2. Android: NetworkModule에서 BASE_URL 설정
+# 3. Backend: ./gradlew bootRun
+# 4. Android: ./gradlew :app:installDebug
+# 5. Logcat에서 API 호출 로그 확인
+```
+
+---
+
+## 디버깅 팁
+
+### Backend
+- **Swagger UI**: `http://localhost:8080/swagger-ui.html`에서 API 테스트
+- **Logback**: `application.yml`에서 로그 레벨 조정 가능
+- **Database**: MariaDB 컨테이너에 접속
+  ```bash
+  docker exec -it onlinetodo-mariadb mysql -u todouser -p onlinetodo
+  ```
+- **JPA Query Log**: `spring.jpa.properties.hibernate.format_sql: true`로 SQL 로깅
+
+### Android
+- **Logcat**: Android Studio 또는 `adb logcat` 명령어
+- **Database 확인**: `adb shell` → `sqlite3` (Room DB)
+- **Shared Preferences**: DevTools 또는 Android Studio 내 Database Inspector
+- **Network Interceptor**: Retrofit 로깅 설정 (NetworkModule)
+- **Firebase 테스트**: Firebase Console → Cloud Messaging에서 푸시 테스트
+
+---
+
+## 알려진 미완성 항목
+
+- **소셜 로그인**: 인증 흐름 구현 완료, 백엔드 검증 로직 미완성
+  - `backend/src/main/.../auth/service/AuthService.kt`: `verifyGoogleToken`, `verifyNaverToken`, `verifyKakaoToken` 스텁
+- **Firebase**: `app/google-services.json` 플레이스홀더 (실제 Firebase 프로젝트 필요)
+- **알림 설정 저장**: SettingsViewModel의 토글이 메모리만 변경 (DataStore 저장 미구현)

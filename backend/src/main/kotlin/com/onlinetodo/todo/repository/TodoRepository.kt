@@ -30,6 +30,30 @@ interface TodoRepository : JpaRepository<Todo, Long> {
         pageable: Pageable
     ): Page<Todo>
 
+    /**
+     * 사용자가 접근 가능한 모든 할일 반환:
+     * - 개인 할일 (team IS NULL, user.id = userId)
+     * - 팀 할일 (해당 팀의 멤버인 경우)
+     */
+    @Query("""
+        SELECT DISTINCT t FROM Todo t
+        WHERE (
+            (t.user.id = :userId AND t.team IS NULL)
+            OR (t.team IS NOT NULL AND EXISTS (
+                SELECT 1 FROM TeamMember tm WHERE tm.team.id = t.team.id AND tm.user.id = :userId
+            ))
+        )
+        AND (:categoryId IS NULL OR t.category.id = :categoryId)
+        AND (:status IS NULL OR t.status = :status)
+        ORDER BY t.deadline ASC NULLS LAST, t.priority DESC
+    """)
+    fun findAllAccessibleByUser(
+        @Param("userId") userId: Long,
+        @Param("categoryId") categoryId: Long?,
+        @Param("status") status: TodoStatus?,
+        pageable: Pageable
+    ): Page<Todo>
+
     @Query("""
         SELECT t FROM Todo t
         WHERE t.user.id = :userId

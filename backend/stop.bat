@@ -1,0 +1,2 @@
+netstat -ano | findstr ":8080"
+Stop-Process -Id 15336 -Force; Start-Sleep -Seconds 1; if (!(netstat -ano | Select-String ':8080')) { Write-Host 'Port 8080 freed' } else { Write-Host 'Port still in use' }

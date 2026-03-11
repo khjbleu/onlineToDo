@@ -182,6 +182,24 @@ private fun TeamCard(
                     Icon(Icons.Filled.ContentCopy, "복사", modifier = Modifier.size(16.dp))
                 }
             }
+
+            HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+
+            OutlinedButton(
+                onClick = onAddTodo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                Icon(
+                    Icons.Filled.AddTask,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("팀 할 일 추가")
+            }
         }
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

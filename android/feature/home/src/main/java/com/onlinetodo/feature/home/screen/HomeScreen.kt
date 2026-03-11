@@ -1,5 +1,8 @@
 package com.onlinetodo.feature.home.screen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -11,13 +14,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.onlinetodo.core.model.*
 import com.onlinetodo.feature.home.viewmodel.HomeViewModel
 import androidx.compose.foundation.rememberScrollState
@@ -142,8 +149,8 @@ fun HomeScreen(
         AddTodoDialog(
             categories = uiState.categories,
             onDismiss = viewModel::hideAddDialog,
-            onConfirm = { title, description, categoryId, priority, startDate, deadline ->
-                viewModel.createTodo(title, description, categoryId, deadline, priority, startDate)
+            onConfirm = { title, description, categoryId, priority, startDate, deadline, imageUris ->
+                viewModel.createTodoWithImages(title, description, categoryId, deadline, priority, startDate, imageUris)
             }
         )
     }
@@ -344,7 +351,7 @@ private fun TodoItem(
 private fun AddTodoDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, description: String?, categoryId: Long?, priority: String, startDate: String?, deadline: String?) -> Unit
+    onConfirm: (title: String, description: String?, categoryId: Long?, priority: String, startDate: String?, deadline: String?, imageUris: List<Uri>) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -355,6 +362,13 @@ private fun AddTodoDialog(
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showDeadlinePicker by remember { mutableStateOf(false) }
     var priorityExpanded by remember { mutableStateOf(false) }
+    val selectedImages = remember { mutableStateListOf<Uri>() }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris: List<Uri> ->
+        selectedImages.addAll(uris)
+    }
 
     val priorities = listOf("LOW" to "낮음", "MEDIUM" to "보통", "HIGH" to "높음", "URGENT" to "긴급")
     val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -466,6 +480,50 @@ private fun AddTodoDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // 이미지 첨부
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("이미지 첨부", style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { imagePickerLauncher.launch("image/*") }) {
+                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("추가")
+                    }
+                }
+
+                if (selectedImages.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(selectedImages.size) { index ->
+                            Box {
+                                AsyncImage(
+                                    model = selectedImages[index],
+                                    contentDescription = "첨부 이미지",
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                IconButton(
+                                    onClick = { selectedImages.removeAt(index) },
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(20.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "제거",
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -477,7 +535,8 @@ private fun AddTodoDialog(
                         selectedCategoryId,
                         selectedPriority,
                         startDateText.ifBlank { null }?.let { "${it}T00:00:00" },
-                        deadlineText.ifBlank { null }?.let { "${it}T23:59:59" }
+                        deadlineText.ifBlank { null }?.let { "${it}T23:59:59" },
+                        selectedImages.toList()
                     )
                 },
                 enabled = title.isNotBlank()

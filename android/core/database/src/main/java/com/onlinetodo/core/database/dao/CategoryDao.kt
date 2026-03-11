@@ -20,4 +20,8 @@ interface CategoryDao {
 
     @Query("DELETE FROM categories WHERE id = :id")
     suspend fun deleteCategory(id: Long)
+
+    /** 로그아웃 / 계정 전환 시 전체 삭제 */
+    @Query("DELETE FROM categories")
+    suspend fun deleteAllCategories()
 }

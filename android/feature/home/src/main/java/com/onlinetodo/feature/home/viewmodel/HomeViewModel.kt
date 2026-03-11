@@ -1,7 +1,9 @@
 package com.onlinetodo.feature.home.viewmodel
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.onlinetodo.core.common.datastore.UserPreferencesDataStore
 import com.onlinetodo.core.common.util.NetworkResult
 import com.onlinetodo.core.data.repository.TodoRepository
 import com.onlinetodo.core.model.*
@@ -24,19 +26,32 @@ data class HomeUiState(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val todoRepository: TodoRepository
+    private val todoRepository: TodoRepository,
+    private val userPrefs: UserPreferencesDataStore
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(FilterState())
     private val _uiExtra = MutableStateFlow(UiExtra())
 
+    /** 현재 로그인 사용자 ID — userId 격리의 핵심 */
+    private val currentUserId: StateFlow<Long?> = userPrefs.userId
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val todos = _filter.flatMapLatest { filter ->
-        todoRepository.getFilteredTodos(
-            categoryId = filter.categoryId,
-            status = filter.status?.name,
-            teamId = filter.teamId
-        )
+    private val todos = combine(currentUserId, _filter) { userId, filter ->
+        Pair(userId, filter)
+    }.flatMapLatest { (userId, filter) ->
+        if (userId == null) {
+            // 미로그인 상태: 빈 목록 반환
+            flow { emit(emptyList()) }
+        } else {
+            todoRepository.getFilteredTodos(
+                userId = userId,
+                categoryId = filter.categoryId,
+                status = filter.status?.name,
+                teamId = filter.teamId
+            )
+        }
     }
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -97,6 +112,18 @@ class HomeViewModel @Inject constructor(
         priority: String = "MEDIUM",
         startDate: String? = null
     ) {
+        createTodoWithImages(title, description, categoryId, deadline, priority, startDate, emptyList())
+    }
+
+    fun createTodoWithImages(
+        title: String,
+        description: String?,
+        categoryId: Long?,
+        deadline: String?,
+        priority: String = "MEDIUM",
+        startDate: String? = null,
+        imageUris: List<Uri> = emptyList()
+    ) {
         viewModelScope.launch {
             _uiExtra.value = _uiExtra.value.copy(isLoading = true, showAddDialog = false)
             when (val result = todoRepository.createTodo(
@@ -108,7 +135,23 @@ class HomeViewModel @Inject constructor(
                 deadline = deadline
             )) {
                 is NetworkResult.Success -> {
-                    _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+                    val todoId = result.data.id
+                    if (imageUris.isNotEmpty()) {
+                        var uploadError: String? = null
+                        imageUris.forEach { uri ->
+                            when (val uploadResult = todoRepository.uploadAttachment(todoId, uri)) {
+                                is NetworkResult.Error -> uploadError = uploadResult.message
+                                else -> {}
+                            }
+                        }
+                        todoRepository.syncFromServer()
+                        _uiExtra.value = _uiExtra.value.copy(
+                            isLoading = false,
+                            error = uploadError?.let { "일부 이미지 업로드 실패: $it" }
+                        )
+                    } else {
+                        _uiExtra.value = _uiExtra.value.copy(isLoading = false)
+                    }
                 }
                 is NetworkResult.Error -> {
                     _uiExtra.value = _uiExtra.value.copy(

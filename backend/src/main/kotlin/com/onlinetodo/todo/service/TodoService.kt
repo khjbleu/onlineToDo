@@ -27,10 +27,12 @@ class TodoService(
     @Transactional(readOnly = true)
     fun getTodos(userId: Long, filter: TodoFilterParams, pageable: Pageable): Page<TodoResponse> {
         return if (filter.teamId != null) {
+            // 특정 팀 할일 조회 (팀 멤버십 검증 포함)
             verifyTeamAccess(userId, filter.teamId)
             todoRepository.findByTeamId(filter.teamId, pageable).map { it.toResponse() }
         } else {
-            todoRepository.findByUserWithFilters(
+            // 개인 할일 + 팀 할일(멤버인 팀) 통합 반환
+            todoRepository.findAllAccessibleByUser(
                 userId = userId,
                 categoryId = filter.categoryId,
                 status = filter.status,
