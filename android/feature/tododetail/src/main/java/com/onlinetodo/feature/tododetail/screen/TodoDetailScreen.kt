@@ -445,10 +445,16 @@ private fun InfoChip(label: String, value: String) {
 
 @Composable
 private fun ImageAttachmentItem(attachment: Attachment, onDelete: () -> Unit) {
-    val imageUrl = if (attachment.url.startsWith("http")) {
-        attachment.url
+    // 로컬 파일 우선, 없으면 서버 URL 폴백
+    val imageModel: Any = if (!attachment.localFilePath.isNullOrEmpty() &&
+        java.io.File(attachment.localFilePath).exists()
+    ) {
+        java.io.File(attachment.localFilePath)
+    } else if (attachment.url.isNotEmpty()) {
+        if (attachment.url.startsWith("http")) attachment.url
+        else BuildConfig.BASE_URL.trimEnd('/') + attachment.url
     } else {
-        BuildConfig.BASE_URL.trimEnd('/') + attachment.url
+        "" // pendingSync 상태에서 로컬 파일도 없는 경우
     }
 
     Card(
@@ -456,7 +462,7 @@ private fun ImageAttachmentItem(attachment: Attachment, onDelete: () -> Unit) {
     ) {
         Box {
             AsyncImage(
-                model = imageUrl,
+                model = imageModel,
                 contentDescription = attachment.fileName,
                 modifier = Modifier
                     .fillMaxSize()

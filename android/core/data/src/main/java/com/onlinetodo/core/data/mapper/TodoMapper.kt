@@ -1,7 +1,9 @@
 package com.onlinetodo.core.data.mapper
 
+import com.onlinetodo.core.database.dao.TodoWithAttachments
 import com.onlinetodo.core.database.entity.*
 import com.onlinetodo.core.model.*
+import com.onlinetodo.core.network.dto.AttachmentDto
 import com.onlinetodo.core.network.dto.TodoDto
 import com.onlinetodo.core.network.dto.CategoryDto
 import com.onlinetodo.core.network.dto.CommentDto
@@ -62,6 +64,15 @@ fun TeamDto.toEntity() = TeamEntity(
     createdAt = createdAt
 )
 
+/** AttachmentDto → AttachmentEntity (todoId 필요) */
+fun AttachmentDto.toEntity(todoId: Long) = AttachmentEntity(
+    id = id,
+    todoId = todoId,
+    type = type,
+    url = url,
+    fileName = fileName
+)
+
 // ISO datetime 문자열 → LocalDateTime 안전 파싱
 private fun parseDateTime(value: String?): LocalDateTime? =
     value?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
@@ -87,6 +98,19 @@ fun TodoEntity.toModel() = Todo(
     commentCount = commentCount,
     createdAt = parseDateTime(createdAt) ?: LocalDateTime.now(),
     updatedAt = parseDateTime(updatedAt) ?: LocalDateTime.now()
+)
+
+/** TodoWithAttachments → Todo (첨부파일 포함) */
+fun TodoWithAttachments.toModel() = todo.toModel().copy(
+    attachments = attachments.map {
+        Attachment(
+            id = it.id,
+            type = AttachmentType.valueOf(it.type),
+            url = it.url,
+            fileName = it.fileName,
+            localFilePath = it.localFilePath
+        )
+    }
 )
 
 fun CategoryEntity.toModel() = Category(

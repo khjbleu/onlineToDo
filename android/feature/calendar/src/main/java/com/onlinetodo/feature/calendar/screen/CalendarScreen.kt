@@ -26,6 +26,8 @@ import com.onlinetodo.core.model.Todo
 import com.onlinetodo.core.model.TodoPriority
 import com.onlinetodo.core.model.TodoStatus
 import com.onlinetodo.feature.calendar.viewmodel.CalendarViewModel
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -65,13 +67,19 @@ fun CalendarScreen(
             // 요일 헤더
             DayOfWeekHeader()
 
-            // Outlook 스타일 달력 (주 단위 바 표시)
-            OutlookCalendarGrid(
-                yearMonth = uiState.currentMonth,
-                todos = uiState.allMonthTodos,
-                selectedDate = uiState.selectedDate,
-                onDateSelect = viewModel::selectDate
-            )
+            // Outlook 스타일 달력 (주 단위 바 표시) — 스크롤 가능 영역
+            Box(
+                modifier = Modifier
+                    .weight(0.65f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlookCalendarGrid(
+                    yearMonth = uiState.currentMonth,
+                    todos = uiState.allMonthTodos,
+                    selectedDate = uiState.selectedDate,
+                    onDateSelect = viewModel::selectDate
+                )
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
@@ -83,6 +91,7 @@ fun CalendarScreen(
             )
 
             LazyColumn(
+                modifier = Modifier.weight(0.35f),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -296,7 +305,7 @@ private fun EventBar(
     val alpha = if (isDone) 0.4f else 1.0f
 
     Row(
-        modifier = Modifier.fillMaxWidth().height(16.dp)
+        modifier = Modifier.fillMaxWidth().height(20.dp)
     ) {
         // 바 시작 전 빈 공간
         if (barStart > 0) {
@@ -316,7 +325,7 @@ private fun EventBar(
         ) {
             Text(
                 text = todo.title,
-                fontSize = 9.sp,
+                fontSize = 10.sp,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

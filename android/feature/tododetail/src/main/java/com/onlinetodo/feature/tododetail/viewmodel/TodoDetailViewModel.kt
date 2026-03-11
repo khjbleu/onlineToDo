@@ -129,7 +129,8 @@ class TodoDetailViewModel @Inject constructor(
             )
             when (val result = todoRepository.updateTodo(todoId, request)) {
                 is NetworkResult.Success -> {
-                    val updatedTodo = result.data
+                    // 첨부파일 포함 재로드 (서버 응답은 attachments 미포함)
+                    val updatedTodo = todoRepository.getTodoById(todoId) ?: result.data
                     _extra.value = _extra.value.copy(todo = updatedTodo, isLoading = false)
                 }
                 is NetworkResult.Error -> {

@@ -33,7 +33,8 @@ data class Attachment(
     val id: Long = 0,
     val type: AttachmentType,
     val url: String,
-    val fileName: String? = null
+    val fileName: String? = null,
+    val localFilePath: String? = null
 )
 
 enum class AttachmentType { LINK, IMAGE }
