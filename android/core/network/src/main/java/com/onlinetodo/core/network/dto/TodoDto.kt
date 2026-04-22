@@ -16,6 +16,7 @@ data class TodoDto(
     val assigneeName: String? = null,
     val status: String,
     val priority: String,
+    val startDate: String? = null,
     val deadline: String? = null,
     val completedAt: String? = null,
     val attachments: List<AttachmentDto> = emptyList(),
@@ -41,6 +42,7 @@ data class CreateTodoRequest(
     val teamId: Long? = null,
     val assigneeId: Long? = null,
     val priority: String = "MEDIUM",
+    val startDate: String? = null,
     val deadline: String? = null,
     val links: List<String>? = null
 )
@@ -53,6 +55,7 @@ data class UpdateTodoRequest(
     val assigneeId: Long? = null,
     val priority: String? = null,
     val status: String? = null,
+    val startDate: String? = null,
     val deadline: String? = null
 )
 

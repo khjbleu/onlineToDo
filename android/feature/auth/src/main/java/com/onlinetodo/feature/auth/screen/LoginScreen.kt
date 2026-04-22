@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,6 +28,7 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -152,25 +154,17 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Social login buttons (Google / Naver / Kakao)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()
+        // Google Sign-In button
+        OutlinedButton(
+            onClick = { viewModel.googleSignIn(context) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
         ) {
-            OutlinedButton(
-                onClick = { /* TODO: Google Login */ },
-                modifier = Modifier.weight(1f)
-            ) { Text("Google", fontSize = 12.sp) }
-
-            OutlinedButton(
-                onClick = { /* TODO: Naver Login */ },
-                modifier = Modifier.weight(1f)
-            ) { Text("Naver", fontSize = 12.sp) }
-
-            OutlinedButton(
-                onClick = { /* TODO: Kakao Login */ },
-                modifier = Modifier.weight(1f)
-            ) { Text("Kakao", fontSize = 12.sp) }
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text("Google로 로그인", fontSize = 14.sp)
         }
     }
 }

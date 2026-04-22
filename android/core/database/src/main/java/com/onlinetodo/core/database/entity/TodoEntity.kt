@@ -17,6 +17,7 @@ data class TodoEntity(
     val assigneeName: String?,
     val status: String,          // TODO, IN_PROGRESS, DONE
     val priority: String,        // LOW, MEDIUM, HIGH, URGENT
+    val startDate: String?,      // ISO datetime string
     val deadline: String?,       // ISO datetime string
     val completedAt: String?,
     val commentCount: Int,
@@ -44,7 +45,9 @@ data class AttachmentEntity(
     val todoId: Long,
     val type: String,   // LINK, IMAGE
     val url: String,
-    val fileName: String?
+    val fileName: String?,
+    val localFilePath: String? = null,   // 로컬 파일 경로 (오프라인 표시용)
+    val pendingSync: Boolean = false     // 서버 업로드 대기 플래그
 )
 
 @Entity(tableName = "comments")

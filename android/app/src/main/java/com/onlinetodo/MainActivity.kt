@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
@@ -31,8 +32,8 @@ class MainActivity : ComponentActivity() {
     // 딥링크로 열릴 todo ID (위젯 또는 알림 탭 시)
     // mutableStateOf: onNewIntent에서 값 갱신 시 Composable 리컴포지션 유도
     private var pendingTodoId: Long? by mutableStateOf(null)
-    // 위젯 + 버튼 탭으로 열릴 때 true
-    private var pendingQuickAdd: Boolean by mutableStateOf(false)
+    // 위젯 + 버튼 탭 카운터 (매번 증가 → 항상 recomposition 트리거)
+    private var quickAddCounter: Int by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
                     OnlineToDoNavHost(
                         startDestination = startDestination,
                         initialTodoId = pendingTodoId,
-                        initialQuickAdd = pendingQuickAdd
+                        quickAddCounter = quickAddCounter
                     )
                 }
             }
@@ -76,7 +77,7 @@ class MainActivity : ComponentActivity() {
             }
             Intent.ACTION_MAIN -> {
                 if (intent.getStringExtra("action") == "quick_add") {
-                    pendingQuickAdd = true
+                    quickAddCounter++
                 }
             }
         }

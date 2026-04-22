@@ -16,6 +16,7 @@ data class Todo(
     val assigneeName: String? = null,
     val status: TodoStatus = TodoStatus.TODO,
     val priority: TodoPriority = TodoPriority.MEDIUM,
+    val startDate: LocalDateTime? = null,
     val deadline: LocalDateTime? = null,
     val completedAt: LocalDateTime? = null,
     val attachments: List<Attachment> = emptyList(),
@@ -32,7 +33,8 @@ data class Attachment(
     val id: Long = 0,
     val type: AttachmentType,
     val url: String,
-    val fileName: String? = null
+    val fileName: String? = null,
+    val localFilePath: String? = null
 )
 
 enum class AttachmentType { LINK, IMAGE }

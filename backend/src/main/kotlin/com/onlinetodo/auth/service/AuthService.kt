@@ -1,5 +1,8 @@
 package com.onlinetodo.auth.service
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
+import com.google.api.client.http.javanet.NetHttpTransport
+import com.google.api.client.json.gson.GsonFactory
 import com.onlinetodo.auth.config.JwtProperties
 import com.onlinetodo.auth.config.JwtTokenProvider
 import com.onlinetodo.auth.dto.*
@@ -11,6 +14,7 @@ import com.onlinetodo.auth.repository.UserRepository
 import com.onlinetodo.common.exception.DuplicateException
 import com.onlinetodo.common.exception.NotFoundException
 import com.onlinetodo.common.exception.UnauthorizedException
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -23,7 +27,8 @@ class AuthService(
     private val refreshTokenRepository: RefreshTokenRepository,
     private val jwtTokenProvider: JwtTokenProvider,
     private val jwtProperties: JwtProperties,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    @Value("\${google.client-id}") private val googleClientId: String
 ) {
 
     fun register(request: RegisterRequest): TokenResponse {
@@ -126,6 +131,9 @@ class AuthService(
         val accessToken = jwtTokenProvider.generateAccessToken(user.id, user.email)
         val refreshTokenStr = jwtTokenProvider.generateRefreshToken(user.id, user.email)
 
+        // 기존 리프레시 토큰 삭제 (로그인/가입 시 중복 토큰 방지)
+        refreshTokenRepository.deleteByUserId(user.id)
+
         // Store refresh token
         val refreshToken = RefreshToken(
             user = user,
@@ -153,8 +161,23 @@ class AuthService(
     }
 
     private fun verifyGoogleToken(token: String): SocialUserInfo {
-        // TODO: Use Google API to verify ID token
-        throw UnsupportedOperationException("Google token verification not yet implemented")
+        val verifier = GoogleIdTokenVerifier.Builder(
+            NetHttpTransport(),
+            GsonFactory.getDefaultInstance()
+        )
+            .setAudience(listOf(googleClientId))
+            .build()
+
+        val idToken = verifier.verify(token)
+            ?: throw UnauthorizedException("Invalid Google ID token")
+
+        val payload = idToken.payload
+        return SocialUserInfo(
+            providerId = payload.subject,
+            email = payload.email,
+            name = (payload["name"] as? String) ?: payload.email.substringBefore("@"),
+            profileImageUrl = payload["picture"] as? String
+        )
     }
 
     private fun verifyNaverToken(token: String): SocialUserInfo {

@@ -15,6 +15,7 @@ data class CreateTodoRequest(
     val teamId: Long? = null,
     val assigneeId: Long? = null,
     val priority: TodoPriority = TodoPriority.MEDIUM,
+    val startDate: LocalDateTime? = null,
     val deadline: LocalDateTime? = null,
     val links: List<String>? = null
 )
@@ -28,6 +29,7 @@ data class UpdateTodoRequest(
     val assigneeId: Long? = null,
     val priority: TodoPriority? = null,
     val status: TodoStatus? = null,
+    val startDate: LocalDateTime? = null,
     val deadline: LocalDateTime? = null
 )
 
@@ -48,6 +50,7 @@ data class TodoResponse(
     val assigneeName: String?,
     val status: TodoStatus,
     val priority: TodoPriority,
+    val startDate: LocalDateTime?,
     val deadline: LocalDateTime?,
     val completedAt: LocalDateTime?,
     val attachments: List<AttachmentResponse>,
@@ -85,6 +88,7 @@ fun Todo.toResponse() = TodoResponse(
     assigneeName = assignee?.name,
     status = status,
     priority = priority,
+    startDate = startDate,
     deadline = deadline,
     completedAt = completedAt,
     attachments = attachments.map { it.toResponse() },

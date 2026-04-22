@@ -1,6 +1,7 @@
 package com.onlinetodo.core.network.api
 
 import com.onlinetodo.core.network.dto.*
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -55,6 +56,19 @@ interface TodoApi {
 
     @DELETE("api/comments/{id}")
     suspend fun deleteComment(@Path("id") id: Long): Response<ApiResponse<Unit>>
+
+    @Multipart
+    @POST("api/todos/{todoId}/attachments")
+    suspend fun uploadAttachment(
+        @Path("todoId") todoId: Long,
+        @Part file: MultipartBody.Part
+    ): Response<ApiResponse<AttachmentDto>>
+
+    @DELETE("api/todos/{todoId}/attachments/{attachmentId}")
+    suspend fun deleteAttachment(
+        @Path("todoId") todoId: Long,
+        @Path("attachmentId") attachmentId: Long
+    ): Response<ApiResponse<Unit>>
 
     @GET("api/sync")
     suspend fun sync(@Query("since") since: String): Response<ApiResponse<List<TodoDto>>>

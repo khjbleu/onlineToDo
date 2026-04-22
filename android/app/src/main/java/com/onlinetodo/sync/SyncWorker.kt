@@ -25,6 +25,9 @@ class SyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
+            // 0. 오프라인에서 대기 중인 이미지 업로드
+            todoRepository.syncPendingAttachments()
+
             // 1. 할 일 목록 동기화
             todoRepository.syncFromServer()
 

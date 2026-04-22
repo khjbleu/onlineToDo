@@ -27,10 +27,12 @@ class TodoService(
     @Transactional(readOnly = true)
     fun getTodos(userId: Long, filter: TodoFilterParams, pageable: Pageable): Page<TodoResponse> {
         return if (filter.teamId != null) {
+            // 특정 팀 할일 조회 (팀 멤버십 검증 포함)
             verifyTeamAccess(userId, filter.teamId)
             todoRepository.findByTeamId(filter.teamId, pageable).map { it.toResponse() }
         } else {
-            todoRepository.findByUserWithFilters(
+            // 개인 할일 + 팀 할일(멤버인 팀) 통합 반환
+            todoRepository.findAllAccessibleByUser(
                 userId = userId,
                 categoryId = filter.categoryId,
                 status = filter.status,
@@ -74,6 +76,7 @@ class TodoService(
             team = team,
             assignee = assignee,
             priority = request.priority,
+            startDate = request.startDate,
             deadline = request.deadline
         )
 
@@ -91,6 +94,7 @@ class TodoService(
         request.title?.let { todo.title = it }
         request.description?.let { todo.description = it }
         request.priority?.let { todo.priority = it }
+        request.startDate?.let { todo.startDate = it }
         request.deadline?.let { todo.deadline = it }
         request.status?.let {
             todo.status = it
@@ -124,6 +128,25 @@ class TodoService(
     fun deleteTodo(userId: Long, todoId: Long) {
         val todo = findTodoWithAccess(userId, todoId)
         todoRepository.delete(todo)
+    }
+
+    fun addAttachment(userId: Long, todoId: Long, url: String, originalFileName: String?): AttachmentResponse {
+        val todo = findTodoWithAccess(userId, todoId)
+        val attachment = todo.addAttachment(AttachmentType.IMAGE, url, originalFileName)
+        todo.syncVersion++
+        todoRepository.save(todo)
+        return attachment.toResponse()
+    }
+
+    fun removeAttachment(userId: Long, todoId: Long, attachmentId: Long): String {
+        val todo = findTodoWithAccess(userId, todoId)
+        val attachment = todo.attachments.find { it.id == attachmentId }
+            ?: throw NotFoundException("Attachment", attachmentId)
+        val url = attachment.url
+        todo.attachments.remove(attachment)
+        todo.syncVersion++
+        todoRepository.save(todo)
+        return url
     }
 
     private fun findTodoWithAccess(userId: Long, todoId: Long): Todo {

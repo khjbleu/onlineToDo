@@ -2,6 +2,7 @@ package com.onlinetodo.todo.controller
 
 import com.onlinetodo.common.dto.ApiResponse
 import com.onlinetodo.common.dto.PagedResponse
+import com.onlinetodo.common.service.FileStorageService
 import com.onlinetodo.todo.dto.*
 import com.onlinetodo.todo.entity.TodoStatus
 import com.onlinetodo.todo.service.TodoService
@@ -9,14 +10,17 @@ import jakarta.validation.Valid
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
+import org.springframework.web.multipart.MultipartFile
 
 @RestController
 @RequestMapping("/api/todos")
 class TodoController(
-    private val todoService: TodoService
+    private val todoService: TodoService,
+    private val fileStorageService: FileStorageService
 ) {
 
     @GetMapping
@@ -90,6 +94,34 @@ class TodoController(
     ): ResponseEntity<ApiResponse<Unit>> {
         val userId = authentication.principal as Long
         todoService.deleteTodo(userId, id)
+        return ResponseEntity.ok(ApiResponse.ok())
+    }
+
+    @PostMapping("/{id}/attachments", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun uploadAttachment(
+        authentication: Authentication,
+        @PathVariable id: Long,
+        @RequestPart("file") file: MultipartFile
+    ): ResponseEntity<ApiResponse<AttachmentResponse>> {
+        val userId = authentication.principal as Long
+        val storedFileName = fileStorageService.storeFile(file)
+        val url = "/uploads/$storedFileName"
+        val response = todoService.addAttachment(userId, id, url, file.originalFilename)
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response))
+    }
+
+    @DeleteMapping("/{todoId}/attachments/{attachmentId}")
+    fun deleteAttachment(
+        authentication: Authentication,
+        @PathVariable todoId: Long,
+        @PathVariable attachmentId: Long
+    ): ResponseEntity<ApiResponse<Unit>> {
+        val userId = authentication.principal as Long
+        val deletedUrl = todoService.removeAttachment(userId, todoId, attachmentId)
+        // /uploads/ 경로의 파일만 삭제
+        if (deletedUrl.startsWith("/uploads/")) {
+            fileStorageService.deleteFile(deletedUrl.removePrefix("/uploads/"))
+        }
         return ResponseEntity.ok(ApiResponse.ok())
     }
 }

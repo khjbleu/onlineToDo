@@ -21,7 +21,9 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "online_todo.db"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .build()
 
     @Provides
     fun provideTodoDao(db: AppDatabase) = db.todoDao()
@@ -34,4 +36,7 @@ object DatabaseModule {
 
     @Provides
     fun provideTeamDao(db: AppDatabase) = db.teamDao()
+
+    @Provides
+    fun provideAttachmentDao(db: AppDatabase) = db.attachmentDao()
 }

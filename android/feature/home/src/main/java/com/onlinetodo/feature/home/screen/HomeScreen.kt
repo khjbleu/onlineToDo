@@ -1,5 +1,8 @@
 package com.onlinetodo.feature.home.screen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -11,15 +14,21 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.onlinetodo.core.model.*
 import com.onlinetodo.feature.home.viewmodel.HomeViewModel
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -30,17 +39,31 @@ fun HomeScreen(
     onNavigateToCalendar: () -> Unit,
     onNavigateToTeam: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    openAddDialog: Boolean = false,
+    quickAddCounter: Int = 0,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    // 위젯 + 버튼으로 진입 시 할 일 추가 다이얼로그 자동 열기
-    LaunchedEffect(openAddDialog) {
-        if (openAddDialog) viewModel.showAddDialog()
+    // 에러 발생 시 Snackbar 표시
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(message = it, duration = SnackbarDuration.Short)
+            viewModel.clearError()
+        }
     }
 
+    // 위젯 + 버튼으로 진입 시 할 일 추가 다이얼로그 자동 열기
+    // 카운터가 변할 때마다 트리거 (Boolean과 달리 매번 증가하므로 항상 recomposition)
+    LaunchedEffect(quickAddCounter) {
+        if (quickAddCounter > 0) viewModel.showAddDialog()
+    }
+
+    // 삭제 확인 대상 Todo
+    var todoToDelete by remember { mutableStateOf<Todo?>(null) }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("OnlineToDo") },
@@ -112,7 +135,7 @@ fun HomeScreen(
                                 todo = todo,
                                 onToggle = { viewModel.toggleStatus(todo.id, todo.status) },
                                 onClick = { onNavigateToDetail(todo.id) },
-                                onDelete = { viewModel.deleteTodo(todo.id) }
+                                onDelete = { todoToDelete = todo }
                             )
                         }
                     }
@@ -126,8 +149,31 @@ fun HomeScreen(
         AddTodoDialog(
             categories = uiState.categories,
             onDismiss = viewModel::hideAddDialog,
-            onConfirm = { title, description, categoryId ->
-                viewModel.createTodo(title, description, categoryId, null)
+            onConfirm = { title, description, categoryId, priority, startDate, deadline, imageUris ->
+                viewModel.createTodoWithImages(title, description, categoryId, deadline, priority, startDate, imageUris)
+            }
+        )
+    }
+
+    // 삭제 확인 다이얼로그
+    todoToDelete?.let { todo ->
+        AlertDialog(
+            onDismissRequest = { todoToDelete = null },
+            title = { Text("할 일 삭제") },
+            text = { Text("\"${todo.title}\"을(를) 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTodo(todo.id)
+                        todoToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) { Text("삭제") }
+            },
+            dismissButton = {
+                TextButton(onClick = { todoToDelete = null }) { Text("취소") }
             }
         )
     }
@@ -190,6 +236,13 @@ private fun TodoItem(
 ) {
     val isDone = todo.status == TodoStatus.DONE
 
+    // 3-상태 아이콘 및 색상
+    val (statusIcon, statusColor) = when (todo.status) {
+        TodoStatus.TODO -> Icons.Filled.RadioButtonUnchecked to MaterialTheme.colorScheme.outline
+        TodoStatus.IN_PROGRESS -> Icons.Filled.PlayCircle to MaterialTheme.colorScheme.secondary
+        TodoStatus.DONE -> Icons.Filled.CheckCircle to MaterialTheme.colorScheme.primary
+    }
+
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth()
@@ -200,10 +253,14 @@ private fun TodoItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(
-                checked = isDone,
-                onCheckedChange = { onToggle() }
-            )
+            IconButton(onClick = onToggle, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    statusIcon,
+                    contentDescription = "상태 변경",
+                    tint = statusColor,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
 
             Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(
@@ -252,12 +309,17 @@ private fun TodoItem(
                     }
                 }
 
-                // 데드라인
-                todo.deadline?.let {
+                // 시작일 ~ 마감일
+                val dateInfo = buildString {
+                    todo.startDate?.let { append("시작: ${it.toString().replace("T", " ").take(10)}") }
+                    if (todo.startDate != null && todo.deadline != null) append("  →  ")
+                    todo.deadline?.let { append("마감: ${it.toString().replace("T", " ").take(10)}") }
+                }
+                if (dateInfo.isNotEmpty()) {
                     Text(
-                        text = "마감: ${it.toString().replace("T", " ").take(16)}",
+                        text = dateInfo,
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.error
+                        color = if (todo.deadline != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -284,21 +346,41 @@ private fun TodoItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddTodoDialog(
     categories: List<Category>,
     onDismiss: () -> Unit,
-    onConfirm: (String, String?, Long?) -> Unit
+    onConfirm: (title: String, description: String?, categoryId: Long?, priority: String, startDate: String?, deadline: String?, imageUris: List<Uri>) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+    var selectedPriority by remember { mutableStateOf("MEDIUM") }
+    var startDateText by remember { mutableStateOf("") }
+    var deadlineText by remember { mutableStateOf("") }
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showDeadlinePicker by remember { mutableStateOf(false) }
+    var priorityExpanded by remember { mutableStateOf(false) }
+    val selectedImages = remember { mutableStateListOf<Uri>() }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris: List<Uri> ->
+        selectedImages.addAll(uris)
+    }
+
+    val priorities = listOf("LOW" to "낮음", "MEDIUM" to "보통", "HIGH" to "높음", "URGENT" to "긴급")
+    val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("할 일 추가") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -313,6 +395,30 @@ private fun AddTodoDialog(
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // 우선순위
+                ExposedDropdownMenuBox(
+                    expanded = priorityExpanded,
+                    onExpandedChange = { priorityExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = priorities.first { it.first == selectedPriority }.second,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("우선순위") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = priorityExpanded) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
+                        priorities.forEach { (value, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = { selectedPriority = value; priorityExpanded = false }
+                            )
+                        }
+                    }
+                }
+
                 if (categories.isNotEmpty()) {
                     Text("카테고리", style = MaterialTheme.typography.labelMedium)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,11 +438,107 @@ private fun AddTodoDialog(
                         }
                     }
                 }
+
+                // 시작일
+                OutlinedTextField(
+                    value = startDateText,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("시작일 (선택)") },
+                    trailingIcon = {
+                        Row {
+                            if (startDateText.isNotEmpty()) {
+                                IconButton(onClick = { startDateText = "" }) {
+                                    Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            IconButton(onClick = { showStartDatePicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // 마감일
+                OutlinedTextField(
+                    value = deadlineText,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("마감일 (선택)") },
+                    trailingIcon = {
+                        Row {
+                            if (deadlineText.isNotEmpty()) {
+                                IconButton(onClick = { deadlineText = "" }) {
+                                    Icon(Icons.Filled.Clear, "초기화", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            IconButton(onClick = { showDeadlinePicker = true }) {
+                                Icon(Icons.Filled.CalendarMonth, "날짜 선택")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // 이미지 첨부
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("이미지 첨부", style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { imagePickerLauncher.launch("image/*") }) {
+                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("추가")
+                    }
+                }
+
+                if (selectedImages.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(selectedImages.size) { index ->
+                            Box {
+                                AsyncImage(
+                                    model = selectedImages[index],
+                                    contentDescription = "첨부 이미지",
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                IconButton(
+                                    onClick = { selectedImages.removeAt(index) },
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(20.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "제거",
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (title.isNotBlank()) onConfirm(title, description.ifBlank { null }, selectedCategoryId) },
+                onClick = {
+                    if (title.isNotBlank()) onConfirm(
+                        title,
+                        description.ifBlank { null },
+                        selectedCategoryId,
+                        selectedPriority,
+                        startDateText.ifBlank { null }?.let { "${it}T00:00:00" },
+                        deadlineText.ifBlank { null }?.let { "${it}T23:59:59" },
+                        selectedImages.toList()
+                    )
+                },
                 enabled = title.isNotBlank()
             ) { Text("추가") }
         },
@@ -344,4 +546,40 @@ private fun AddTodoDialog(
             TextButton(onClick = onDismiss) { Text("취소") }
         }
     )
+
+    if (showStartDatePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showStartDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        startDateText = date.format(dateFormatter)
+                    }
+                    showStartDatePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showStartDatePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
+    }
+
+    if (showDeadlinePicker) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDeadlinePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        deadlineText = date.format(dateFormatter)
+                    }
+                    showDeadlinePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showDeadlinePicker = false }) { Text("취소") } }
+        ) { DatePicker(state = state) }
+    }
 }

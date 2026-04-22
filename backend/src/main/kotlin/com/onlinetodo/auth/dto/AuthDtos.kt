@@ -3,6 +3,7 @@ package com.onlinetodo.auth.dto
 import com.onlinetodo.auth.entity.AuthProvider
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
 data class RegisterRequest(
@@ -29,7 +30,7 @@ data class LoginRequest(
 )
 
 data class SocialLoginRequest(
-    @field:NotBlank
+    @field:NotNull
     val provider: AuthProvider,
 
     @field:NotBlank
