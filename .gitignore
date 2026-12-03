@@ -121,3 +121,10 @@ android/app/google-services.json
 # ===========================
 # 필요 시 docs/ 폴더 일부 제외:
 # docs/04-report/
+
+# Ruflo local secrets and runtime data
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
+.swarm/
+.claude/settings.json.bak-*
