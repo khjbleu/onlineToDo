@@ -1,5 +1,6 @@
 // node render.js                → out/video_noaudio.mp4 (450프레임)
 // node render.js --still 1 4.5  → out/still_1.png ...
+// node render.js --thumb        → out/thumbnail.png
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const http = require('http'), path = require('path'), fs = require('fs');
@@ -24,7 +25,10 @@ const server = http.createServer((req, res) => {
     const url = await page.evaluate(tt => { window.renderFrame(tt); return document.getElementById('cv').toDataURL('image/png'); }, t);
     return Buffer.from(url.split(',')[1], 'base64');
   };
-  if (args[0] === '--still') {
+  if (args[0] === '--thumb') {
+    const url = await page.evaluate(() => { window.renderThumb(); return document.getElementById('cv').toDataURL('image/png'); });
+    fs.writeFileSync(path.join(outDir, 'thumbnail.png'), Buffer.from(url.split(',')[1], 'base64')); console.log('thumbnail.png');
+  } else if (args[0] === '--still') {
     for (const t of args.slice(1)) { const t0 = Date.now(); fs.writeFileSync(path.join(outDir, `still_${t}.png`), await grab(parseFloat(t))); console.log(t, Date.now() - t0, 'ms'); }
   } else {
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',

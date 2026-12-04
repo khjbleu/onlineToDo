@@ -299,6 +299,26 @@ function render(t){
   transitions(g2,t);
 }
 window.renderFrame=render;
+// 썸네일 (1080x1920): 마지막 장면 포즈 + 큰 제목
+window.renderThumb=()=>{
+  update(T.s5+.9);
+  gumi.body.position.y=.05;gumiMouth('open');eyes(gumi,0);eyes(pang,0);eyes(ggul,0);eyes(germ,0);
+  for(let i=0;i<2;i++){armDir(gumi,i,(i?1:-1)*.62,.72,.3);hand(gumi,i,0,0);}
+  germ.root.visible=true;bigBubble.visible=true;germ.root.scale.setScalar(.2);germ.root.position.set(.6,1.5,-.5);germ.root.rotation.set(0,-.3,.25);
+  for(const b of germ.brows)b.position.y=.38;germ.mouth.scale.set(.7,1.4,1);armDir(germ,0,-.6,.8,.1);armDir(germ,1,.6,.8,.1);
+  bigBubble.position.copy(germ.root.position);bigBubble.scale.setScalar(.2);
+  pang.root.position.y=0;ggul.root.position.y=0;tail(1.2,.35,8);
+  setCam(0,.95,4.45,0,1.1,0);
+  renderer.render(scene,camera);
+  g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,W,H);g2.imageSmoothingQuality='high';g2.drawImage(glc,0,0,W,H);vignette(g2);
+  const c=g2;
+  const gr=c.createLinearGradient(0,0,0,700);gr.addColorStop(0,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,W,700);
+  popText(c,'손 씻기 싫은 친구?',W/2,170,84,1,{fill:'#3b2b33'});
+  popText(c,'까까벌레',W/2,345,190,1,{fill:'#8a5cd6',lw:44});
+  popText(c,'물리치자!',W/2,540,160,1,{colors:RAINBOW,lw:40});
+  for(let i=0;i<2;i++){const hp=scr(palm(gumi,i));sparkles(c,hp[0],hp[1],.55,80+i,170);}
+  chip(c,W/2,1790,'손 씻기 4단계 · 놀고 나서 꼭!',1,'#3aa8e8',56);
+};
 // 디버그: 특정 캐릭터만 보는 턴테이블
 window.debugView=(name,ang=0,dist=2.2,y=.8)=>{update(7.0);for(const c of [gumi,pang,ggul,germ]){c.root.visible=false;}minis.forEach(m=>m.root.visible=false);
   const c={gumi,pang,ggul,germ}[name];c.root.visible=true;c.root.position.set(0,0,0);c.root.rotation.set(0,ang,0);if(name==='germ'){c.root.scale.setScalar(.6);c.root.position.y=.48;}
