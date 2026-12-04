@@ -418,10 +418,10 @@ const sink={g:new THREE.Group()};
   const top=mesh(new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3}),por,[0,.62,0],null,[-Math.PI/2,0,0],S);
   const bowl=mesh(new THREE.LatheGeometry([[0,-.15],[.15,-.145],[.24,-.1],[.27,-.02],[.275,.06]].map(p=>new THREE.Vector2(...p)),48),por,[0,.62,.01],null,null,S);bowl.material=por.clone();bowl.material.side=THREE.DoubleSide;
   ellip(M.phys(0x9fd8f0,{roughness:.05,transparent:true,opacity:.55}),[0,.5,.01],[.4,.01,.4],S);
-  tube([[0,.68,-.21],[0,.92,-.21],[0,.965,-.15],[0,.93,-.1]],.028,chrome,S,30);
-  for(const s of [-1,1])mesh(new THREE.CylinderGeometry(.03,.035,.06,20),chrome,[s*.14,.7,-.21],null,null,S);
-  mesh(new THREE.CylinderGeometry(.06,.07,.2,24),M.phys(0xff8fb5,{roughness:.3,clearcoat:1}),[.5,.77,-.12],null,null,S);
-  mesh(new THREE.CylinderGeometry(.012,.012,.08,10),chrome,[.5,.9,-.12],null,null,S);mesh(new THREE.BoxGeometry(.07,.02,.025),chrome,[.52,.94,-.12],null,null,S);
+  tube([[0,.68,.22],[0,.92,.22],[0,.965,.15],[0,.94,.08]],.022,chrome,S,30);
+  for(const s of [-1,1])mesh(new THREE.CylinderGeometry(.03,.035,.06,20),chrome,[s*.14,.7,.21],null,null,S);
+  mesh(new THREE.CylinderGeometry(.06,.07,.2,24),M.phys(0xff8fb5,{roughness:.3,clearcoat:1}),[.5,.77,.14],null,null,S);
+  mesh(new THREE.CylinderGeometry(.012,.012,.08,10),chrome,[.5,.9,.14],null,null,S);mesh(new THREE.BoxGeometry(.07,.02,.025),chrome,[.48,.94,.14],null,null,S);
   sink.water=new THREE.Mesh(new THREE.CylinderGeometry(.024,.03,1,16,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:{value:0}},
     vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
     fragmentShader:`uniform float uT;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(vN,vV)),1.5);float s=.5+.5*sin(vUv.y*60.+uT*40.+vUv.x*6.28*2.);gl_FragColor=vec4(mix(vec3(.6,.85,1.),vec3(1.),f*.7+s*.2),.35+.45*f);}`}));
@@ -593,13 +593,13 @@ function update(t){
   }
   else if(t<T.s5){ /* ---------- 장면4: 손 씻기 4단계 ---------- */
     stage.out.visible=false;stage.bath.visible=true;const u=t-T.s4;
-    setCam(Math.sin(u*.4)*.12,1.36,2.75,0,.86,.15);
+    setCam(-.62+Math.sin(u*.4)*.06,1.8,2.4,-.04,.84,.25);
     gumi.root.visible=true;gumi.root.position.set(0,0,-.14);gumiMouth(u>.6?'smile':'smile');setEyes(gumi,blink(t,1.1));
     gumi.head.rotation.x=.35;
     const soap=seg(u,1.0,1.6)*(1-seg(u,3.4,3.9));const rub=u>1.0&&u<3.5;const ww=u<1.1||u>3.3;
-    sink.water.visible=ww;sink.water.scale.set(1,.28,1);sink.water.position.set(0,.79,-.1);
+    sink.water.visible=ww;sink.water.scale.set(1,.28,1);sink.water.position.set(0,.79,.08);
     gumi.root.updateMatrixWorld(true);
-    const C=new V3(0,.8,.3);const sp=rub?(u>2.2?16:10):0;
+    const C=new V3(0,.79,.43);const sp=rub?(u>2.2?16:10):0;
     for(let i=0;i<2;i++){const s=i?1:-1;const ph=t*sp+(i?Math.PI:0);
       armTo(gumi,i,true,C.clone().add(new V3(s*.08+Math.cos(ph)*.04*(rub?1:0),Math.sin(ph)*.03*(rub?1:0)+(ww&&!rub?.02:0),0)));}
     gumi.root.updateMatrixWorld(true);
@@ -615,7 +615,7 @@ function update(t){
       if(p>0){m.position.add(new V3((j-1)*.25*p,p*1.1,.1*p));m.rotation.z=p*4;}m.visible=p<1;});
     // 큰 까까벌레: 세면대 위에서 → 큰 방울에 갇혀 둥실
     germ.root.visible=true;germ.root.scale.setScalar(.27);const bp=seg(u,2.6,4.4);
-    germ.root.position.set(.34+bp*.06,.67+.22+bp*1.3+Math.sin(u*3)*.02*bp,.5);germ.root.rotation.y=-.4;germ.root.rotation.z=bp*.6;
+    germ.root.position.set(.24+bp*.06,.67+.22+bp*1.3+Math.sin(u*3)*.02*bp,.5);germ.root.rotation.y=-.4;germ.root.rotation.z=bp*.6;
     germ.mouth.scale.set(bp>0?.7:1,bp>0?1.3:1,1);for(const b of germ.brows)b.position.y=bp>0?.38:.32;
     armDir(germ,0,-.6,bp>0?.8:-.5,.1);armDir(germ,1,.6,bp>0?.8:-.5,.1);setEyes(germ,blink(t,.3));
     bigBubble.visible=bp>0;if(bp>0){bigBubble.position.copy(germ.root.position);bigBubble.scale.setScalar(.25*E.outBack(seg(u,2.6,2.9)));}
