@@ -276,7 +276,7 @@ function update(t){
       popText(c,'손 씻기 짱!',W/2,250,140,seg(u,1.05,1.35),{colors:RAINBOW,wave:true,t});
       chip(c,W/2,1660,'놀고 나서 · 먹기 전에 꼭!',seg(u,1.5,1.8),'#3aa8e8',52);
       for(let i=0;i<2;i++){const hp=scr(palm(gumi,i));sparkles(c,hp[0],hp[1],(u%1.2)-.05,70+i+Math.floor(u/1.2)*3,140);}
-      if(germ.root.visible){const p=scr(wpos(germ.root).add(new V3(0,.35,0)));popText(c,'안녕~',p[0],p[1],48,seg(u,.3,.6),{fill:'#7b4fc8',alpha:1-seg(u,1.4,1.8)});}
+      if(germ.root.visible){const p=scr(wpos(germ.root).add(new V3(0,.35,0)));popText(c,'안녕~',p[0],p[1],48,seg(u,1.1,1.35),{fill:'#7b4fc8',alpha:1-seg(u,1.6,1.9)});}
       if(u>1.05){const R=rng(9);for(let k=0;k<90;k++){const x0=R()*W,dl=R()*1.2,sp=420+R()*420,uu=u-1.05-dl;if(uu<0)continue;const yy=-40+uu*sp;if(yy>H)continue;
         c.save();c.translate(x0+Math.sin(uu*3+k)*40,yy);c.rotate(uu*5+k);c.fillStyle=RAINBOW[k%6];c.fillRect(-10,-6,20,12*Math.abs(Math.cos(uu*6+k)));c.restore();}}
     });
