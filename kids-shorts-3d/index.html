@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>꾸미의 손 씻기 대작전 (3D 숏츠)</title>
+<style>
+@font-face{font-family:'NSR';src:url('fonts/NanumSquareRoundEB.ttf');font-weight:800}
+@font-face{font-family:'NSR';src:url('fonts/NanumSquareRoundB.ttf');font-weight:700}
+@font-face{font-family:'NBrush';src:url('fonts/NanumBrush.ttf')}
+html,body{margin:0;background:#1b1b1f}
+canvas{display:block;margin:0 auto;height:100vh;width:auto}
+body.capture canvas{height:1920px;width:1080px}
+</style>
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script type="module" src="main.js"></script>
+</body>
+</html>
