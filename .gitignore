@@ -128,3 +128,6 @@ android/app/google-services.json
 .claude-flow/sessions/
 .swarm/
 .claude/settings.json.bak-*
+.claude-flow/policy/
+.claude-flow/mods/session.json
+.claude-flow/protector-mod/
